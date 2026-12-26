@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>ویرایشگر مشقِ من</title>
+    <link rel="stylesheet" href="/editor.css" />
+  </head>
+  <body>
+    <div id="app" class="app" aria-busy="true">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand__mark" aria-hidden="true">م</span>
+          <div>
+            <div class="brand__name">ویرایشگر مشقِ من</div>
+            <div class="brand__sub">بنویس، ذخیره کن، منتشر شو</div>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <span id="connection-badge" class="conn" data-state="loading">
+            <span class="conn__dot" aria-hidden="true"></span>
+            <span id="connection-text">در حال اتصال…</span>
+          </span>
+          <a class="btn btn--ghost btn--small" href="https://mashqeman.ir" target="_blank" rel="noopener">
+            دیدن سایت ↗
+          </a>
+          <button id="quit-btn" class="btn btn--ghost btn--small btn--quit" type="button" title="بستن برنامهٔ ویرایشگر">
+            بستن ویرایشگر
+          </button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="sidebar">
+          <button id="new-post-btn" class="btn btn--primary btn--block" type="button">
+            <span aria-hidden="true">＋</span>
+            یادداشت تازه
+          </button>
+
+          <div class="side-head">
+            <span>یادداشت‌ها</span>
+            <span id="post-count" class="side-count"></span>
+          </div>
+          <nav id="post-list" class="post-list" aria-label="فهرست یادداشت‌ها"></nav>
+
+          <div class="side-sep" role="separator"></div>
+
+          <button id="home-tab" class="side-page" type="button">
+            <span class="side-page__icon" aria-hidden="true">⌂</span>
+            <span>
+              <strong>متن صفحهٔ اصلی</strong>
+              <small>معرفی کوتاه در بالای سایت</small>
+            </span>
+          </button>
+
+          <div class="help-box">
+            <strong>خیلی ساده است:</strong>
+            <ol>
+              <li>متن را این‌جا بنویس.</li>
+              <li>دکمهٔ «ذخیره و انتشار» را بزن.</li>
+              <li>حدود یک دقیقه بعد در سایت است.</li>
+            </ol>
+          </div>
+        </aside>
+
+        <main class="main" id="main">
+          <div id="feedback" class="feedback" role="status" aria-live="polite" hidden>
+            <div class="feedback__body">
+              <div id="feedback-text" class="feedback__text"></div>
+              <div id="feedback-actions" class="feedback__actions"></div>
+            </div>
+            <button id="feedback-close" class="feedback__close" type="button" aria-label="بستن پیام">×</button>
+          </div>
+
+          <section id="post-view" class="panel" hidden>
+            <div class="panel__head">
+              <div>
+                <div id="post-eyebrow" class="eyebrow">یادداشت تازه</div>
+                <h1 id="post-heading">یادداشت تازه</h1>
+              </div>
+              <div class="head-actions">
+                <span id="dirty-badge" class="dirty" hidden>ذخیره‌نشده</span>
+                <button
+                  id="save-post-btn-top"
+                  class="btn btn--primary btn--head-save"
+                  type="submit"
+                  form="post-form"
+                >
+                  ذخیره و انتشار
+                </button>
+              </div>
+            </div>
+
+            <form id="post-form" class="form" novalidate autocomplete="off">
+              <div class="field">
+                <label for="post-title">عنوان</label>
+                <input id="post-title" name="title" type="text" maxlength="180" placeholder="مثلاً: چرا می‌نویسم؟" />
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="post-description">
+                    خلاصه <span class="optional">(اختیاری)</span>
+                  </label>
+                  <textarea
+                    id="post-description"
+                    name="description"
+                    rows="2"
+                    placeholder="یک یا دو جمله دربارهٔ این یادداشت؛ در کارت‌ها، جست‌وجو و گوگل دیده می‌شود."
+                  ></textarea>
+                </div>
+                <div class="field">
+                  <label for="post-tags">
+                    موضوع‌ها <span class="optional">(اختیاری)</span>
+                  </label>
+                  <input id="post-tags" name="tags" type="text" placeholder="مثلاً: تأمل، خودسازی" />
+                  <small class="hint">چند موضوع را با ویرگول از هم جدا کن.</small>
+                </div>
+              </div>
+
+              <div class="switches" role="group" aria-label="تنظیمات یادداشت">
+                <label class="switch">
+                  <input id="post-draft" name="draft" type="checkbox" />
+                  <span>
+                    <strong>پیش‌نویس</strong>
+                    <small>تا وقتی این را تیک بزنی، در سایت منتشر نمی‌شود.</small>
+                  </span>
+                </label>
+                <label class="switch">
+                  <input id="post-featured" name="featured" type="checkbox" />
+                  <span>
+                    <strong>یادداشت ویژه</strong>
+                    <small>در بخش ویژهٔ صفحهٔ اصلی نشان داده می‌شود.</small>
+                  </span>
+                </label>
+                <label class="switch">
+                  <input id="post-comments" name="comments" type="checkbox" checked />
+                  <span>
+                    <strong>دیدگاه‌ها</strong>
+                    <small>بخش گفت‌وگو زیر یادداشت نمایش داده شود.</small>
+                  </span>
+                </label>
+              </div>
+
+              <div class="field">
+                <div class="editor-head">
+                  <label for="post-body">متن یادداشت</label>
+                  <small class="hint">مثل یک دفتر ساده بنویس؛ برای پاراگراف تازه یک خط خالی بگذار.</small>
+                </div>
+                <div class="toolbar" role="toolbar" aria-label="ابزارهای قالب‌بندی">
+                  <button type="button" class="tool" data-format="heading" title="تیتر بخش">تیتر</button>
+                  <button type="button" class="tool" data-format="bold" title="متن پررنگ">درشت</button>
+                  <button type="button" class="tool" data-format="quote" title="نقل‌قول">نقل‌قول</button>
+                  <button type="button" class="tool" data-format="list" title="فهرست نقطه‌ای">فهرست</button>
+                  <span class="toolbar__sep" aria-hidden="true"></span>
+                  <button type="button" class="tool" data-format="callout" title="کادر خلاصه">کادر خلاصه</button>
+                </div>
+                <textarea
+                  id="post-body"
+                  name="body"
+                  class="body-input"
+                  spellcheck="false"
+                  placeholder="از این‌جا شروع کن…"
+                ></textarea>
+              </div>
+
+              <div class="form-foot">
+                <button id="save-post-btn" class="btn btn--primary btn--save" type="submit">ذخیره و انتشار</button>
+                <span id="post-meta" class="meta"></span>
+              </div>
+            </form>
+          </section>
+
+          <section id="home-view" class="panel" hidden>
+            <div class="panel__head">
+              <div>
+                <div class="eyebrow">صفحهٔ اصلی</div>
+                <h1>متن «از دفتر من»</h1>
+              </div>
+              <div class="head-actions">
+                <span id="home-dirty-badge" class="dirty" hidden>ذخیره‌نشده</span>
+                <button
+                  id="save-home-btn-top"
+                  class="btn btn--primary btn--head-save"
+                  type="submit"
+                  form="home-form"
+                >
+                  ذخیره و انتشار
+                </button>
+              </div>
+            </div>
+
+            <p class="lead">
+              این متنی است که در بخش «از دفتر من» در صفحهٔ اصلی سایت نمایش داده می‌شود. عنوان و توضیح سئوی صفحهٔ
+              اصلی در جای دیگری تنظیم می‌شود و با ذخیرهٔ این متن تغییری نمی‌کند.
+            </p>
+
+            <form id="home-form" class="form" novalidate>
+              <div class="field">
+                <label for="home-body">متن معرفی</label>
+                <textarea
+                  id="home-body"
+                  name="body"
+                  class="body-input body-input--home"
+                  spellcheck="false"
+                  placeholder="چند خط دربارهٔ خودت و این دفتر بنویس…"
+                ></textarea>
+              </div>
+
+              <div class="form-foot">
+                <button id="save-home-btn" class="btn btn--primary btn--save" type="submit">ذخیره و انتشار</button>
+                <span id="home-meta" class="meta"></span>
+              </div>
+            </form>
+          </section>
+
+          <div id="loading-view" class="loading">
+            <span class="spinner" aria-hidden="true"></span>
+            در حال باز کردن دفتر…
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div id="bye-overlay" class="bye" hidden>
+      <div class="bye__card">
+        <div class="bye__icon" aria-hidden="true">✓</div>
+        <h2>ویرایشگر بسته شد</h2>
+        <p>حالا می‌توانی این زبانه را ببندی. برای باز کردن دوباره، روی میانبر «ویرایش سایت مشق» کلیک کن.</p>
+      </div>
+    </div>
+
+    <script type="module" src="/editor.js"></script>
+  </body>
+</html>

@@ -9,6 +9,7 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "edit": "node tools/editor.mjs",
     "check": "astro check",
     "astro": "astro"
   },
