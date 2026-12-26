@@ -1,0 +1,200 @@
+---
+import { SITE } from '../../config';
+import type { PageSection } from '../../lib/section-types';
+import Comments from '../Comments.astro';
+import ContactForm from '../ContactForm.astro';
+import Icon from '../Icon.astro';
+
+interface Props {
+  section: PageSection;
+}
+
+const { section } = Astro.props;
+
+const methods = [
+  SITE.email && {
+    icon: 'mail',
+    label: 'ایمیل',
+    value: SITE.email,
+    href: `mailto:${SITE.email}`,
+    ltr: true,
+    external: false,
+  },
+  {
+    icon: 'github',
+    label: 'گیت‌هاب',
+    value: 'amyrsmdyh413-lgtm',
+    href: SITE.github,
+    ltr: true,
+    external: true,
+  },
+  SITE.telegram && {
+    icon: 'telegram',
+    label: 'تلگرام',
+    value: 'پیام در تلگرام',
+    href: SITE.telegram,
+    ltr: false,
+    external: true,
+  },
+  {
+    icon: 'message',
+    label: 'گفت‌وگوی آزاد',
+    value: 'پایین همین صفحه',
+    href: '#comments',
+    ltr: false,
+    external: false,
+  },
+].filter(Boolean) as {
+  icon: string;
+  label: string;
+  value: string;
+  href: string;
+  ltr: boolean;
+  external: boolean;
+}[];
+---
+
+{
+  (section.title || section.text || methods.length > 0) && (
+    <section class="section section--tight section-contact">
+      <div class="container">
+        {(section.title || section.text) && (
+          <div class="section-head">
+            <div class="section-head__text">
+              {section.title && <h2>{section.title}</h2>}
+              {section.text && <p>{section.text}</p>}
+            </div>
+          </div>
+        )}
+
+        <div class="contact-grid">
+          <div class="contact-methods">
+            {methods.map((method) => (
+              <a
+                class="contact-method"
+                href={method.href}
+                target={method.external ? '_blank' : undefined}
+                rel={method.external ? 'noopener noreferrer' : undefined}
+              >
+                <span class="contact-method__icon">
+                  <Icon name={method.icon} size={21} />
+                </span>
+                <span class="contact-method__text">
+                  <span class="contact-method__label">{method.label}</span>
+                  <span class="contact-method__value" dir={method.ltr ? 'ltr' : undefined}>
+                    {method.value}
+                  </span>
+                </span>
+                <Icon name={method.external ? 'external' : 'arrow-left'} size={17} class="contact-method__arrow" />
+              </a>
+            ))}
+          </div>
+
+          <div class="contact-form-col">
+            <ContactForm />
+          </div>
+        </div>
+
+        <Comments title="گفت‌وگوی آزاد" />
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 1.2rem;
+    align-items: start;
+  }
+
+  .contact-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .contact-method {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    transition:
+      transform 0.3s var(--ease),
+      border-color 0.2s,
+      box-shadow 0.3s var(--ease);
+  }
+
+  .contact-method:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+    box-shadow: var(--shadow);
+  }
+
+  .contact-method__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    flex: none;
+  }
+
+  .contact-method__text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.65;
+  }
+
+  .contact-method__label {
+    color: var(--ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .contact-method__value {
+    color: var(--muted);
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .contact-method__value[dir='ltr'] {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+
+  .contact-method :global(.contact-method__arrow) {
+    color: var(--muted);
+    flex: none;
+    transition:
+      color 0.2s,
+      transform 0.25s var(--ease);
+  }
+
+  .contact-method:hover :global(.contact-method__arrow) {
+    color: var(--accent);
+    transform: translateX(-3px);
+  }
+
+  .contact-form-col {
+    min-width: 0;
+  }
+
+  @media (max-width: 860px) {
+    .contact-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

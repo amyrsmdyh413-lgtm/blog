@@ -1,0 +1,45 @@
+---
+import PostCard from '../PostCard.astro';
+import { getPublishedPosts } from '../../lib/posts';
+import type { PageSection } from '../../lib/section-types';
+
+interface Props {
+  section: PageSection;
+}
+
+const { section } = Astro.props;
+const posts = (await getPublishedPosts()).slice(0, 3);
+---
+
+{
+  posts.length > 0 && (
+    <section class="section section--tight section-notes">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__text">
+            <h2>{section.title || 'تازه‌ترین یادداشت‌ها'}</h2>
+            {section.text && <p>{section.text}</p>}
+          </div>
+          <a class="link-more" href="/notes">
+            همهٔ یادداشت‌ها
+            <span aria-hidden="true">←</span>
+          </a>
+        </div>
+
+        <div class="notes-grid">
+          {posts.map((post, index) => (
+            <PostCard post={post} number={index + 1} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.1rem;
+  }
+</style>

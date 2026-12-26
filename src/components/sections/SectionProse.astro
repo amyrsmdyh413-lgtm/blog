@@ -1,0 +1,65 @@
+---
+import { renderMarkdown } from '../../lib/markdown';
+import type { PageSection } from '../../lib/section-types';
+
+interface Props {
+  section: PageSection;
+}
+
+const { section } = Astro.props;
+---
+
+{
+  (section.title || section.text) && (
+    <section class="section section--tight section-prose">
+      <div class="container">
+        <div class="prose-card">
+          {section.title && <h2 class="prose-card__title">{section.title}</h2>}
+          {section.text && <div class="prose" set:html={renderMarkdown(section.text)} />}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .prose-card {
+    position: relative;
+    max-width: 860px;
+    margin-inline: auto;
+    padding: clamp(1.4rem, 4vw, 2.8rem);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .prose-card::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 4px;
+    background: linear-gradient(to left, var(--accent), var(--gold), transparent);
+    opacity: 0.85;
+  }
+
+  .prose-card__title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.1rem;
+    color: var(--ink);
+    font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+  }
+
+  .prose-card__title::before {
+    content: '';
+    width: 0.35rem;
+    height: 1.4em;
+    border-radius: 999px;
+    background: linear-gradient(to bottom, var(--accent), var(--gold));
+    flex: none;
+  }
+</style>

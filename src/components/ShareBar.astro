@@ -1,0 +1,155 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  title: string;
+  url: string;
+}
+
+const { title, url } = Astro.props;
+const encodedUrl = encodeURIComponent(url);
+const encodedText = encodeURIComponent(`${title}\n${url}`);
+const telegramHref = `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(title)}`;
+const whatsappHref = `https://wa.me/?text=${encodedText}`;
+---
+
+<div class="share" data-share-root data-share-title={title} data-share-url={url}>
+  <span class="share__label">اشتراک‌گذاری</span>
+
+  <div class="share__actions">
+    <button type="button" class="share__btn" data-share-copy aria-label="کپی نشانی این یادداشت">
+      <Icon name="link" size={16} class="share__icon-copy" />
+      <Icon name="check" size={16} class="share__icon-check" />
+      <span data-share-copy-label>کپی نشانی</span>
+    </button>
+
+    <a class="share__btn" href={telegramHref} target="_blank" rel="noopener noreferrer" aria-label="اشتراک‌گذاری در تلگرام">
+      <Icon name="telegram" size={16} />
+      تلگرام
+    </a>
+
+    <a class="share__btn" href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="اشتراک‌گذاری در واتساپ">
+      <Icon name="message" size={16} />
+      واتساپ
+    </a>
+
+    <button type="button" class="share__btn" data-share-native aria-label="اشتراک‌گذاری با برنامه‌های دستگاه" hidden>
+      <Icon name="send" size={16} />
+      اشتراک‌گذاری
+    </button>
+  </div>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-share-root]');
+  if (root) {
+    const url = root.dataset.shareUrl ?? window.location.href;
+    const title = root.dataset.shareTitle ?? document.title;
+    const copyButton = root.querySelector<HTMLButtonElement>('[data-share-copy]');
+    const copyLabel = root.querySelector<HTMLElement>('[data-share-copy-label]');
+    const nativeButton = root.querySelector<HTMLButtonElement>('[data-share-native]');
+
+    if (nativeButton && typeof navigator.share === 'function') {
+      nativeButton.hidden = false;
+      nativeButton.addEventListener('click', async () => {
+        try {
+          await navigator.share({ title, url });
+        } catch {
+          /* کاربر اشتراک‌گذاری را لغو کرد */
+        }
+      });
+    }
+
+    copyButton?.addEventListener('click', async () => {
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        const temp = document.createElement('textarea');
+        temp.value = url;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.append(temp);
+        temp.select();
+        copied = document.execCommand('copy');
+        temp.remove();
+      }
+
+      if (!copied) return;
+      copyButton.classList.add('is-copied');
+      if (copyLabel) copyLabel.textContent = 'کپی شد';
+      window.setTimeout(() => {
+        copyButton.classList.remove('is-copied');
+        if (copyLabel) copyLabel.textContent = 'کپی نشانی';
+      }, 2200);
+    });
+  }
+</script>
+
+<style>
+  .share {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem 1rem;
+    flex-wrap: wrap;
+    padding-block: 1.1rem;
+    border-block: 1px solid var(--border);
+  }
+
+  .share__label {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .share__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .share__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 65%, transparent);
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.8;
+    transition:
+      color 0.2s,
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+
+  .share__btn:hover {
+    border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .share__btn.is-copied {
+    border-color: color-mix(in srgb, var(--c-green) 45%, transparent);
+    background: color-mix(in srgb, var(--c-green) 14%, var(--surface));
+    color: var(--c-green);
+  }
+
+  .share__btn :global(.share__icon-check) {
+    display: none;
+  }
+
+  .share__btn.is-copied :global(.share__icon-copy) {
+    display: none;
+  }
+
+  .share__btn.is-copied :global(.share__icon-check) {
+    display: block;
+  }
+</style>

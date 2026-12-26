@@ -1,0 +1,41 @@
+---
+import { getEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionRenderer from '../components/sections/SectionRenderer.astro';
+import { SITE } from '../config';
+import type { PageSection } from '../lib/section-types';
+
+const page = await getEntry('pages', 'about');
+const title = page?.data.title ?? 'دربارهٔ مشق';
+const description =
+  page?.data.description ??
+  'مشقِ من کجاست و چرا نوشته می‌شود؛ دفتر یادداشت و تمرین نوشتن امیرمحمد.';
+
+const sections = (page?.data.sections ?? [
+  {
+    type: 'hero',
+    eyebrow: 'درباره',
+    title,
+    text: description,
+    items: [],
+    actions: [],
+  },
+]) as PageSection[];
+
+const jsonLd = [
+  {
+    '@type': 'AboutPage',
+    '@id': `${SITE.url}/about#page`,
+    name: title,
+    description,
+    url: `${SITE.url}/about`,
+    inLanguage: SITE.locale,
+    isPartOf: { '@id': `${SITE.url}/#website` },
+    mainEntity: { '@id': `${SITE.url}/#person` },
+  },
+];
+---
+
+<BaseLayout section="about" title={title} description={description} jsonLd={jsonLd}>
+  <SectionRenderer sections={sections} />
+</BaseLayout>

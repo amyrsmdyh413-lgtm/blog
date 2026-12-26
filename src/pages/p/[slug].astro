@@ -1,0 +1,60 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionRenderer from '../../components/sections/SectionRenderer.astro';
+import { SITE } from '../../config';
+import type { PageSection } from '../../lib/section-types';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages', ({ data }) => !data.draft);
+  return pages
+    .filter((page) => page.id !== 'about' && page.id !== 'contact')
+    .map((page) => ({
+      params: { slug: page.id },
+      props: { page },
+    }));
+}
+
+interface Props {
+  page: CollectionEntry<'pages'>;
+}
+
+const { page } = Astro.props;
+const title = page.data.title;
+const description = page.data.description ?? SITE.description;
+const rawSections = page.data.sections as PageSection[];
+const hasHero = rawSections.some((section) => section.type === 'hero');
+const sections: PageSection[] = hasHero
+  ? rawSections
+  : [
+      {
+        type: 'hero',
+        title,
+        text: page.data.description,
+        items: [],
+        actions: [],
+      },
+      ...rawSections,
+    ];
+
+const pagePath = `/${page.id
+  .split('/')
+  .map((part) => encodeURIComponent(part))
+  .join('/')}`;
+
+const jsonLd = [
+  {
+    '@type': 'WebPage',
+    '@id': `${new URL(pagePath, SITE.url).href}#page`,
+    name: title,
+    description,
+    url: new URL(pagePath, SITE.url).href,
+    inLanguage: SITE.locale,
+    isPartOf: { '@id': `${SITE.url}/#website` },
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <SectionRenderer sections={sections} />
+</BaseLayout>

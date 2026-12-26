@@ -1,0 +1,68 @@
+---
+import type { PageSection } from '../../lib/section-types';
+
+interface Props {
+  section: PageSection;
+}
+
+const { section } = Astro.props;
+---
+
+<section class="page-hero">
+  <div class="container page-hero__inner">
+    {section.eyebrow && <span class="eyebrow animate-rise">{section.eyebrow}</span>}
+    {section.title && <h1 class="page-hero__title animate-rise animate-rise--delay-1">{section.title}</h1>}
+    {section.text && <p class="page-hero__text animate-rise animate-rise--delay-2">{section.text}</p>}
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    position: relative;
+    padding-block: clamp(2.8rem, 6vw, 4.8rem) clamp(1.6rem, 4vw, 2.6rem);
+    overflow: hidden;
+  }
+
+  .page-hero::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -8rem;
+    top: -10rem;
+    width: 26rem;
+    height: 26rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 12%, transparent), transparent 68%);
+    pointer-events: none;
+  }
+
+  .page-hero__inner {
+    position: relative;
+    max-width: 880px;
+  }
+
+  .page-hero__title {
+    margin-top: 1rem;
+    font-size: clamp(2.05rem, 5.2vw, 3.35rem);
+    font-weight: 800;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+  }
+
+  .page-hero__title::after {
+    content: '';
+    display: block;
+    width: 74px;
+    height: 4px;
+    margin-top: 1.1rem;
+    border-radius: 999px;
+    background: linear-gradient(to left, var(--accent), var(--gold));
+  }
+
+  .page-hero__text {
+    max-width: 62ch;
+    margin-top: 1.15rem;
+    color: var(--muted);
+    font-size: clamp(1rem, 1.6vw, 1.1rem);
+    line-height: 2.05;
+  }
+</style>

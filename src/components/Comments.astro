@@ -1,0 +1,182 @@
+---
+import { GISCUS } from '../config';
+import Icon from './Icon.astro';
+
+interface Props {
+  title?: string;
+}
+const { title = 'دیدگاه‌ها' } = Astro.props;
+---
+
+<section
+  class="comments"
+  id="comments"
+  aria-labelledby="comments-title"
+  data-comments
+  data-repo={GISCUS.repo}
+  data-repo-id={GISCUS.repoId}
+  data-category={GISCUS.category}
+  data-category-id={GISCUS.categoryId}
+  data-mapping={GISCUS.mapping}
+  data-lang={GISCUS.lang}
+>
+  <div class="comments__head">
+    <span class="eyebrow">گفت‌وگو</span>
+    <h2 id="comments-title">{title}</h2>
+    <p>
+      این‌جا جای نظر توست؛ نقد، پرسش یا تکمله‌ای اگر داری بنویس. برای ثبت دیدگاه با حساب گیت‌هاب وارد شو.
+    </p>
+  </div>
+
+  <div class="comments__frame" data-giscus-container>
+    <div class="comments__placeholder" data-giscus-placeholder>
+      <Icon name="message" size={22} />
+      <span>در حال بارگذاری گفت‌وگو…</span>
+    </div>
+  </div>
+
+  <noscript>
+    <p class="comments__noscript">برای دیدن و ثبت دیدگاه، جاوااسکریپت مرورگر را فعال کن.</p>
+  </noscript>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-comments]');
+  const container = root?.querySelector<HTMLElement>('[data-giscus-container]');
+  const placeholder = root?.querySelector<HTMLElement>('[data-giscus-placeholder]');
+
+  if (root && container) {
+    const repo = root.dataset.repo ?? '';
+    const repoId = root.dataset.repoId ?? '';
+    const category = root.dataset.category ?? '';
+    const categoryId = root.dataset.categoryId ?? '';
+    const mapping = root.dataset.mapping ?? 'pathname';
+    const lang = root.dataset.lang ?? 'fa';
+    let loaded = false;
+
+    const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+    const loadGiscus = () => {
+      if (loaded) return;
+      loaded = true;
+
+      const script = document.createElement('script');
+      script.src = 'https://giscus.app/client.js';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.setAttribute('data-repo', repo);
+      script.setAttribute('data-repo-id', repoId);
+      script.setAttribute('data-category', category);
+      script.setAttribute('data-category-id', categoryId);
+      script.setAttribute('data-mapping', mapping);
+      script.setAttribute('data-strict', '0');
+      script.setAttribute('data-reactions-enabled', '1');
+      script.setAttribute('data-emit-metadata', '0');
+      script.setAttribute('data-input-position', 'top');
+      script.setAttribute('data-theme', currentTheme());
+      script.setAttribute('data-lang', lang);
+      script.setAttribute('data-loading', 'lazy');
+      container.append(script);
+
+      const observer = new MutationObserver(() => {
+        const iframe = container.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+        if (!iframe) return;
+        observer.disconnect();
+        const reveal = () => {
+          placeholder?.remove();
+          container.classList.add('is-loaded');
+        };
+        iframe.addEventListener('load', reveal, { once: true });
+        // اگر iframe پیش از اتصال شنونده بارگذاری شده باشد، پس از چند لحظه نشانگر را برمی‌داریم.
+        window.setTimeout(() => {
+          if (container.querySelector('iframe.giscus-frame')) reveal();
+        }, 3500);
+      });
+      observer.observe(container, { childList: true, subtree: true });
+    };
+
+    const target = container;
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            io.disconnect();
+            loadGiscus();
+          }
+        },
+        { rootMargin: '500px 0px' },
+      );
+      io.observe(target);
+    } else {
+      loadGiscus();
+    }
+
+    window.addEventListener('themechange', () => {
+      const iframe = container.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+      iframe?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: currentTheme() } } },
+        'https://giscus.app',
+      );
+    });
+  }
+</script>
+
+<style>
+  .comments {
+    margin-top: clamp(2.8rem, 6vw, 4.2rem);
+    padding-top: clamp(2rem, 4vw, 2.8rem);
+    border-top: 1px solid var(--border);
+  }
+
+  .comments__head {
+    max-width: 62ch;
+    margin-bottom: 1.6rem;
+  }
+
+  .comments__head h2 {
+    margin-top: 0.7rem;
+    font-size: clamp(1.35rem, 2.5vw, 1.65rem);
+  }
+
+  .comments__head p {
+    margin-top: 0.45rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.95;
+  }
+
+  .comments__frame {
+    position: relative;
+    min-height: 190px;
+    padding: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .comments__placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .comments__frame :global(iframe.giscus-frame) {
+    display: block;
+    width: 100%;
+    border: 0;
+    color-scheme: light dark;
+  }
+
+  .comments__noscript {
+    margin-top: 0.8rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+</style>

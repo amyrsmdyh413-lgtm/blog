@@ -1,0 +1,34 @@
+---
+import type { PageSection } from '../../lib/section-types';
+import PageHero from './PageHero.astro';
+import SectionContact from './SectionContact.astro';
+import SectionCta from './SectionCta.astro';
+import SectionFeatures from './SectionFeatures.astro';
+import SectionNotes from './SectionNotes.astro';
+import SectionProse from './SectionProse.astro';
+import SectionQuote from './SectionQuote.astro';
+
+interface Props {
+  sections: PageSection[];
+}
+
+const { sections } = Astro.props;
+
+const components = {
+  hero: PageHero,
+  prose: SectionProse,
+  features: SectionFeatures,
+  quote: SectionQuote,
+  notes: SectionNotes,
+  contact: SectionContact,
+  cta: SectionCta,
+} as const;
+---
+
+{
+  sections.map((section) => {
+    const Component = components[section.type];
+    if (!Component) return null;
+    return <Component section={section} />;
+  })
+}

@@ -1,0 +1,733 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import SectionCta from '../components/sections/SectionCta.astro';
+import Icon from '../components/Icon.astro';
+import { toPersianDigits } from '../lib/format';
+import {
+  getAllTags,
+  getPostDescription,
+  getPostPath,
+  getPostTitle,
+  getPostUrl,
+  getPublishedPosts,
+  getReadingTime,
+  getTagPath,
+} from '../lib/posts';
+
+const posts = await getPublishedPosts();
+const latestPosts = posts.slice(0, 3);
+const tags = getAllTags(posts).slice(0, 6);
+const featuredPost = posts.find((post) => post.data.featured) ?? posts[0];
+
+const homeEntries = await getCollection('home');
+const homeEntry = homeEntries[0];
+const { Content: HomeContent } = homeEntry ? await render(homeEntry) : { Content: undefined };
+
+const latestUpdated = posts[0];
+const latestReading = latestUpdated ? getReadingTime(latestUpdated) : null;
+
+const jsonLd = [
+  {
+    '@type': 'ItemList',
+    name: 'تازه‌ترین یادداشت‌ها',
+    itemListElement: latestPosts.map((post, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: getPostUrl(post),
+      name: getPostTitle(post),
+    })),
+  },
+];
+
+const ctaSection = {
+  type: 'cta' as const,
+  title: 'حرفی داری؟ بنویس',
+  text: 'نقدها و پیشنهادهایت به بهتر شدن «مشق» کمک می‌کند؛ خوشحال می‌شوم بشنوم.',
+  items: [],
+  actions: [
+    { label: 'تماس و گفت‌وگو', href: '/contact', variant: 'primary' as const },
+    { label: 'دربارهٔ مشق', href: '/about', variant: 'ghost' as const },
+  ],
+};
+---
+
+<BaseLayout section="home" jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="hero__glow" aria-hidden="true"></div>
+    <div class="container hero__grid">
+      <div class="hero__content">
+        <span class="eyebrow animate-rise">دفتر یادداشت و تمرین نوشتن</span>
+
+        <h1 class="hero__title animate-rise animate-rise--delay-1">
+          هر آنچه می‌اندیشم،
+          <br />
+          این‌جا <span class="hero__highlight">مشق</span> می‌کنم.
+        </h1>
+
+        <p class="hero__lead animate-rise animate-rise--delay-2">
+          من امیرمحمد‌ام؛ این‌جا تفکرهایم را می‌نویسم، منتشر می‌کنم و با نقد و همراهی شما چکش‌کاری می‌کنم.
+          «مشقِ من» جای متن‌های کامل نیست؛ جای تمرین است.
+        </p>
+
+        <div class="hero__actions animate-rise animate-rise--delay-3">
+          <a class="btn btn--primary" href="/notes">
+            خواندن یادداشت‌ها
+            <Icon name="arrow-left" size={17} />
+          </a>
+          <a class="btn btn--ghost" href="/about">آشنایی با من</a>
+        </div>
+
+        {
+          posts.length > 0 && (
+            <dl class="hero__stats animate-rise animate-rise--delay-3">
+              <div>
+                <dt>یادداشت</dt>
+                <dd>{toPersianDigits(posts.length)}</dd>
+              </div>
+              <div>
+                <dt>موضوع</dt>
+                <dd>{toPersianDigits(getAllTags(posts).length)}</dd>
+              </div>
+              {latestReading && (
+                <div>
+                  <dt>آخرین نوشته</dt>
+                  <dd>{latestUpdated ? getPostTitle(latestUpdated) : ''}</dd>
+                </div>
+              )}
+            </dl>
+          )
+        }
+      </div>
+
+      <div class="hero__visual animate-rise animate-rise--delay-2" aria-hidden="true">
+        <div class="notebook">
+          <span class="notebook__tape"></span>
+          <div class="notebook__page">
+            <div class="notebook__head">
+              <span class="notebook__word">مشق</span>
+              <span class="notebook__caption">دفتر تمرین · شمارهٔ ۱</span>
+            </div>
+            <div class="notebook__lines">
+              <p class="notebook__line notebook__line--bismillah">بسم الله الرحمن الرحیم</p>
+              <p>می‌نویسم تا بفهمم،</p>
+              <p>می‌خوانم تا بهتر بنویسم،</p>
+              <p>و نقد می‌شنوم تا بهتر بیندیشم.</p>
+            </div>
+            <span class="notebook__stamp">م</span>
+          </div>
+        </div>
+        <span class="hero__badge">
+          <Icon name="feather" size={17} />
+          تمرینِ روزانهٔ نوشتن
+        </span>
+      </div>
+    </div>
+  </section>
+
+  {
+    latestPosts.length > 0 && (
+      <section class="section section--tight">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-head__text">
+              <span class="eyebrow">تازه‌ها</span>
+              <h2>تازه‌ترین یادداشت‌ها</h2>
+              <p>هر چه تازه‌تر نوشته شده؛ بی‌ترتیب الگوریتم، فقط به ترتیب زمان.</p>
+            </div>
+            <a class="link-more" href="/notes">
+              همهٔ یادداشت‌ها
+              <span aria-hidden="true">←</span>
+            </a>
+          </div>
+
+          <div class="home-posts">
+            {latestPosts.map((post, index) => (
+              <PostCard post={post} number={index + 1} featured={index === 0} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    homeEntry && HomeContent && (
+      <section class="section">
+        <div class="container notebook-section">
+          <div class="notebook-section__aside">
+            <span class="eyebrow">از دفتر من</span>
+            <h2>چرا «مشق»؟</h2>
+            <p>
+              اسم این سایت را گذاشتم مشق؛ چون نوشتن برای من تمرین است، نه نمایش. این‌جا هر یادداشت یک مشق است
+              که با نقد و همراهی شما بهتر می‌شود.
+            </p>
+            <a class="link-more" href="/about">
+              بیشتر دربارهٔ من
+              <span aria-hidden="true">←</span>
+            </a>
+          </div>
+
+          <div class="notebook-card">
+            <span class="notebook-card__tape" aria-hidden="true"></span>
+            <div class="prose">
+              <HomeContent />
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    featuredPost && (
+      <section class="section section--tight">
+        <div class="container">
+          <figure class="home-quote">
+            <span class="home-quote__mark" aria-hidden="true">
+              ”
+            </span>
+            <blockquote class="home-quote__text">{getPostDescription(featuredPost)}</blockquote>
+            <figcaption class="home-quote__caption">
+              از یادداشت
+              <a href={getPostPath(featuredPost)}>«{getPostTitle(featuredPost)}»</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    tags.length > 0 && (
+      <section class="section section--tight">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-head__text">
+              <span class="eyebrow">موضوع‌ها</span>
+              <h2>از چه می‌نویسم؟</h2>
+            </div>
+          </div>
+          <div class="topics">
+            {tags.map((tag) => (
+              <a class="topic" href={getTagPath(tag.tag)}>
+                <span class="topic__name">{tag.tag}</span>
+                <span class="topic__count">{toPersianDigits(tag.count)} یادداشت</span>
+                <Icon name="arrow-left" size={16} />
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <SectionCta section={ctaSection} />
+</BaseLayout>
+
+<style>
+  /* ---------- Hero ---------- */
+
+  .hero {
+    position: relative;
+    padding-block: clamp(2.8rem, 6vw, 5.2rem) clamp(2.4rem, 5vw, 4.4rem);
+    overflow: hidden;
+  }
+
+  .hero__glow {
+    position: absolute;
+    inset-inline-start: -12rem;
+    top: -12rem;
+    width: 34rem;
+    height: 34rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent), transparent 66%);
+    pointer-events: none;
+  }
+
+  .hero__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 4.5rem);
+  }
+
+  .hero__title {
+    margin-top: 1.15rem;
+    font-size: clamp(2.2rem, 5.4vw, 3.75rem);
+    font-weight: 800;
+    line-height: 1.42;
+    letter-spacing: -0.025em;
+  }
+
+  .hero__highlight {
+    position: relative;
+    display: inline-block;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.14em;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .hero__highlight::after {
+    content: '';
+    position: absolute;
+    inset-inline: -0.08em;
+    bottom: 0.02em;
+    height: 0.28em;
+    border-radius: 999px;
+    background: linear-gradient(to left, color-mix(in srgb, var(--accent) 36%, transparent), color-mix(in srgb, var(--gold) 42%, transparent));
+    z-index: -1;
+  }
+
+  .hero__lead {
+    max-width: 56ch;
+    margin-top: 1.25rem;
+    color: var(--muted);
+    font-size: clamp(1rem, 1.5vw, 1.1rem);
+    line-height: 2.1;
+  }
+
+  .hero__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    margin-top: 1.7rem;
+  }
+
+  .hero__stats {
+    display: flex;
+    align-items: stretch;
+    gap: 1.6rem;
+    flex-wrap: wrap;
+    margin: 2rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .hero__stats > div {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .hero__stats dt {
+    order: 2;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .hero__stats dd {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.05rem;
+    font-weight: 700;
+    max-width: 24ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hero__stats > div:first-child dd,
+  .hero__stats > div:nth-child(2) dd {
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* ---------- Notebook illustration ---------- */
+
+  .hero__visual {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    padding: 1.2rem 0.5rem;
+  }
+
+  .notebook {
+    position: relative;
+    width: min(100%, 390px);
+    transform: rotate(-2.2deg);
+    transition: transform 0.5s var(--ease);
+  }
+
+  .hero__visual:hover .notebook {
+    transform: rotate(0deg) translateY(-4px);
+  }
+
+  .notebook__page {
+    position: relative;
+    padding: 2.6rem 2rem 2rem 2.2rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 10px 18px 18px 10px;
+    background-color: var(--surface);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 2.28rem,
+      color-mix(in srgb, var(--ink) 8%, transparent) 2.28rem,
+      color-mix(in srgb, var(--ink) 8%, transparent) calc(2.28rem + 1px)
+    );
+    box-shadow:
+      0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
+      0 24px 55px -22px rgba(37, 27, 21, 0.45);
+    overflow: hidden;
+  }
+
+  .notebook__page::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 2.4rem;
+    width: 1px;
+    background: color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+
+  .notebook__page::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 10px;
+    background: repeating-linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--ink) 14%, transparent) 0 10px,
+      transparent 10px 22px
+    );
+    opacity: 0.6;
+  }
+
+  .notebook__tape {
+    position: absolute;
+    top: -14px;
+    inset-inline-start: 50%;
+    width: 96px;
+    height: 28px;
+    background: color-mix(in srgb, var(--gold) 34%, transparent);
+    border-inline: 1px dashed color-mix(in srgb, var(--gold) 55%, transparent);
+    transform: translateX(50%) rotate(2deg);
+    z-index: 2;
+    opacity: 0.85;
+  }
+
+  .notebook__head {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.6rem;
+    min-height: 4.4rem;
+  }
+
+  .notebook__word {
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 3.4rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .notebook__caption {
+    padding-bottom: 0.55rem;
+    color: var(--muted);
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .notebook__lines {
+    position: relative;
+    margin-top: 0.5rem;
+    color: var(--ink-soft);
+    font-size: 0.93rem;
+    line-height: 2.28rem;
+  }
+
+  .notebook__lines p {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .notebook__line--bismillah {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .notebook__stamp {
+    position: absolute;
+    inset-inline-end: 1.9rem;
+    bottom: 1.7rem;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 50%;
+    color: color-mix(in srgb, var(--accent) 62%, transparent);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    transform: rotate(10deg);
+  }
+
+  .hero__badge {
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: 0.4rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    transform: rotate(2deg);
+  }
+
+  /* ---------- Latest posts ---------- */
+
+  .home-posts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.1rem;
+  }
+
+  /* ---------- From the notebook ---------- */
+
+  .notebook-section {
+    display: grid;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    align-items: center;
+    gap: clamp(1.8rem, 5vw, 4rem);
+  }
+
+  .notebook-section__aside h2 {
+    margin-top: 0.8rem;
+    font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+  }
+
+  .notebook-section__aside p {
+    margin-top: 0.8rem;
+    color: var(--muted);
+    font-size: 0.97rem;
+    line-height: 2.05;
+  }
+
+  .notebook-section__aside .link-more {
+    margin-top: 1.1rem;
+  }
+
+  .notebook-card {
+    position: relative;
+    padding: 2.1rem 2.3rem 2rem 2.2rem;
+    padding-inline-start: 3.1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px 22px 22px 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .notebook-card::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 2.1rem;
+    width: 1px;
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  .notebook-card::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 8px;
+    border-radius: 0 22px 22px 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--ink) 12%, transparent) 0 9px,
+      transparent 9px 21px
+    );
+    opacity: 0.65;
+  }
+
+  .notebook-card__tape {
+    position: absolute;
+    top: -13px;
+    inset-inline-start: 40%;
+    width: 88px;
+    height: 26px;
+    background: color-mix(in srgb, var(--gold) 34%, transparent);
+    border-inline: 1px dashed color-mix(in srgb, var(--gold) 55%, transparent);
+    transform: rotate(-1.5deg);
+  }
+
+  /* ---------- Quote ---------- */
+
+  .home-quote {
+    position: relative;
+    max-width: 900px;
+    margin-inline: auto;
+    padding: clamp(1.6rem, 4vw, 2.8rem) clamp(1.2rem, 4vw, 3rem);
+    border-block: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .home-quote__mark {
+    display: block;
+    height: 2.8rem;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 5.5rem;
+    line-height: 1;
+    opacity: 0.25;
+    user-select: none;
+  }
+
+  .home-quote__text {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 3.1vw, 2.05rem);
+    line-height: 1.95;
+    text-wrap: balance;
+  }
+
+  .home-quote__caption {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .home-quote__caption a {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .home-quote__caption a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /* ---------- Topics ---------- */
+
+  .topics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .topic {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    transition:
+      transform 0.3s var(--ease),
+      border-color 0.2s,
+      box-shadow 0.3s var(--ease);
+  }
+
+  .topic:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+    box-shadow: var(--shadow);
+  }
+
+  .topic__name {
+    color: var(--ink);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .topic__count {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: 0.74rem;
+  }
+
+  .topic :global(svg) {
+    color: var(--accent);
+    flex: none;
+    transition: transform 0.25s var(--ease);
+  }
+
+  .topic:hover :global(svg) {
+    transform: translateX(-3px);
+  }
+
+  @media (max-width: 980px) {
+    .hero__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .hero__visual {
+      order: -1;
+      padding-top: 0.6rem;
+    }
+
+    .notebook {
+      width: min(100%, 340px);
+    }
+
+    .home-posts {
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    }
+    .notebook-section {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hero__stats {
+      gap: 1rem 1.4rem;
+    }
+
+    .hero__stats > div:last-child {
+      display: none;
+    }
+
+    .notebook__word {
+      font-size: 2.9rem;
+    }
+
+    .notebook__page {
+      padding: 2.2rem 1.5rem 1.6rem 1.7rem;
+    }
+
+    .notebook__lines {
+      font-size: 0.85rem;
+    }
+
+    .notebook-card {
+      padding: 1.6rem 1.5rem 1.5rem 2.4rem;
+      padding-inline-start: 2.4rem;
+    }
+
+    .notebook-card::before {
+      inset-inline-start: 1.5rem;
+    }
+
+    .hero__badge {
+      inset-inline-start: -0.2rem;
+      font-size: 0.72rem;
+    }
+  }
+</style>

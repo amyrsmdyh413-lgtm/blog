@@ -1,0 +1,201 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import PostCard from '../../components/PostCard.astro';
+import { SITE } from '../../config';
+import { toPersianDigits } from '../../lib/format';
+import { getAllTags, getPublishedPosts, getPostTitle, getPostUrl, getTagPath } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+const tags = getAllTags(posts);
+const description =
+  'همهٔ یادداشت‌های مشقِ من؛ نوشته‌هایی دربارهٔ فکر کردن، نوشتن، خودسازی و مسیر یادگیری.';
+
+const jsonLd = [
+  {
+    '@type': 'CollectionPage',
+    '@id': `${SITE.url}/notes#page`,
+    name: 'یادداشت‌ها',
+    description,
+    url: `${SITE.url}/notes`,
+    inLanguage: SITE.locale,
+    isPartOf: { '@id': `${SITE.url}/#website` },
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: posts.map((post, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: getPostUrl(post),
+        name: getPostTitle(post),
+      })),
+    },
+  },
+];
+---
+
+<BaseLayout section="notes" title="یادداشت‌ها" description={description} jsonLd={jsonLd}>
+  <section class="notes-hero">
+    <div class="container notes-hero__inner">
+      <span class="eyebrow animate-rise">یادداشت‌ها</span>
+      <h1 class="notes-hero__title animate-rise animate-rise--delay-1">همهٔ نوشته‌ها</h1>
+      <p class="notes-hero__text animate-rise animate-rise--delay-2">
+        این‌جا هر چه نوشته‌ام هست؛ از تازه‌ترین تا قدیمی‌ترین. برای پیدا کردن سریع‌تر می‌توانی از جست‌وجو
+        هم استفاده کنی.
+      </p>
+
+      <div class="notes-hero__actions animate-rise animate-rise--delay-3">
+        <button type="button" class="btn btn--ghost btn--sm" data-search-open>
+          <Icon name="search" size={16} />
+          جست‌وجو در یادداشت‌ها
+        </button>
+        <span class="notes-hero__count">{toPersianDigits(posts.length)} یادداشت منتشرشده</span>
+      </div>
+
+      {
+        tags.length > 0 && (
+          <div class="notes-hero__tags">
+            <span class="notes-hero__tags-label">موضوع‌ها:</span>
+            {tags.map((tag) => (
+              <a class="chip" href={getTagPath(tag.tag)}>
+                {tag.tag}
+                <span class="notes-hero__tag-count">{toPersianDigits(tag.count)}</span>
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="section section--tight notes-list-section">
+    <div class="container">
+      {
+        posts.length > 0 ? (
+          <div class="notes-grid">
+            {posts.map((post, index) => (
+              <PostCard post={post} number={index + 1} />
+            ))}
+          </div>
+        ) : (
+          <div class="notes-empty">
+            <Icon name="pen" size={28} />
+            <p>هنوز یادداشتی منتشر نشده؛ به‌زودی اولین مشق این‌جا نوشته می‌شود.</p>
+          </div>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .notes-hero {
+    position: relative;
+    padding-block: clamp(2.6rem, 6vw, 4.6rem) clamp(1.2rem, 3vw, 2rem);
+    overflow: hidden;
+  }
+
+  .notes-hero::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -9rem;
+    top: -12rem;
+    width: 28rem;
+    height: 28rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 12%, transparent), transparent 68%);
+    pointer-events: none;
+  }
+
+  .notes-hero__inner {
+    position: relative;
+    max-width: 900px;
+  }
+
+  .notes-hero__title {
+    margin-top: 0.95rem;
+    font-size: clamp(2.05rem, 5vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+  }
+
+  .notes-hero__title::after {
+    content: '';
+    display: block;
+    width: 74px;
+    height: 4px;
+    margin-top: 1.05rem;
+    border-radius: 999px;
+    background: linear-gradient(to left, var(--accent), var(--gold));
+  }
+
+  .notes-hero__text {
+    max-width: 60ch;
+    margin-top: 1.1rem;
+    color: var(--muted);
+    font-size: 1.02rem;
+    line-height: 2.05;
+  }
+
+  .notes-hero__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    flex-wrap: wrap;
+    margin-top: 1.4rem;
+  }
+
+  .notes-hero__count {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .notes-hero__tags {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 1.1rem;
+  }
+
+  .notes-hero__tags-label {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-inline-end: 0.2rem;
+  }
+
+  .notes-hero__tag-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 0.68rem;
+    line-height: 1;
+  }
+
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 1.15rem;
+  }
+
+  .notes-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 3rem 1.5rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .notes-empty p {
+    font-size: 0.95rem;
+  }
+</style>

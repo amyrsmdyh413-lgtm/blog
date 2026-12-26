@@ -1,0 +1,477 @@
+---
+import Icon from './Icon.astro';
+---
+
+<dialog class="search-dialog" id="search-dialog" data-search-dialog aria-labelledby="search-title">
+  <div class="search-panel">
+    <div class="search-head">
+      <h2 id="search-title" class="sr-only">جست‌وجو در یادداشت‌ها</h2>
+      <div class="search-input-wrap">
+        <Icon name="search" size={19} />
+        <input
+          id="search-input"
+          data-search-input
+          type="search"
+          placeholder="جست‌وجو در یادداشت‌ها…"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-label="عبارت جست‌وجو"
+        />
+      </div>
+      <button type="button" class="search-close" data-search-close aria-label="بستن جست‌وجو">
+        <Icon name="close" size={19} />
+      </button>
+    </div>
+
+    <div class="search-body">
+      <p class="search-hint" data-search-hint>عنوان، متن یا موضوع را بنویس…</p>
+      <ul class="search-results" data-search-results aria-live="polite"></ul>
+      <p class="search-empty" data-search-empty hidden>چیزی پیدا نشد؛ عبارت دیگری را امتحان کن.</p>
+    </div>
+
+    <div class="search-foot" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> جابه‌جایی</span>
+      <span><kbd>Enter</kbd> باز کردن</span>
+      <span><kbd>Esc</kbd> بستن</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import Fuse from 'fuse.js';
+
+  type SearchItem = {
+    title: string;
+    description: string;
+    tags: string[];
+    body: string;
+    url: string;
+    date: string;
+    readingTime: string;
+  };
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const resultsEl = document.querySelector<HTMLUListElement>('[data-search-results]');
+  const hintEl = document.querySelector<HTMLElement>('[data-search-hint]');
+  const emptyEl = document.querySelector<HTMLElement>('[data-search-empty]');
+
+  if (dialog && input && resultsEl && hintEl && emptyEl) {
+    let fuse: Fuse<SearchItem> | null = null;
+    let items: SearchItem[] = [];
+    let loading: Promise<void> | null = null;
+    let currentResults: SearchItem[] = [];
+    let selectedIndex = -1;
+    let debounceTimer: number | undefined;
+
+    const normalize = (value: string) =>
+      value
+        .toLowerCase()
+        .replace(/[يى]/g, 'ی')
+        .replace(/ك/g, 'ک')
+        .replace(/[\u200c\u200d\u200e\u200f]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const loadIndex = () => {
+      if (!loading) {
+        loading = fetch('/search-index.json')
+          .then((response) => {
+            if (!response.ok) throw new Error('search index failed');
+            return response.json() as Promise<SearchItem[]>;
+          })
+          .then((data) => {
+            items = data;
+            fuse = new Fuse(items, {
+              keys: [
+                { name: 'title', weight: 0.45 },
+                { name: 'description', weight: 0.2 },
+                { name: 'tags', weight: 0.15 },
+                { name: 'body', weight: 0.2 },
+              ],
+              threshold: 0.38,
+              ignoreLocation: true,
+              minMatchCharLength: 2,
+              shouldSort: true,
+            });
+          })
+          .catch(() => {
+            loading = null;
+            throw new Error('search index failed');
+          });
+      }
+      return loading;
+    };
+
+    const openSearch = async () => {
+      if (!dialog.open) dialog.showModal();
+      document.documentElement.classList.add('search-open');
+      window.setTimeout(() => input.focus(), 30);
+      try {
+        await loadIndex();
+      } catch {
+        hintEl.textContent = 'جست‌وجو در دسترس نیست؛ کمی بعد دوباره تلاش کن.';
+      }
+    };
+
+    const closeSearch = () => {
+      if (dialog.open) dialog.close();
+    };
+
+    const setSelected = (index: number) => {
+      const links = [...resultsEl.querySelectorAll<HTMLAnchorElement>('.search-result')];
+      if (links.length === 0) {
+        selectedIndex = -1;
+        return;
+      }
+      selectedIndex = (index + links.length) % links.length;
+      links.forEach((link, i) => {
+        const active = i === selectedIndex;
+        link.classList.toggle('is-selected', active);
+        link.setAttribute('aria-selected', String(active));
+        if (active) link.scrollIntoView({ block: 'nearest' });
+      });
+    };
+
+    const renderResults = (query: string) => {
+      const clean = normalize(query);
+      resultsEl.replaceChildren();
+      selectedIndex = -1;
+      currentResults = [];
+
+      if (!clean) {
+        hintEl.hidden = false;
+        hintEl.textContent = 'عنوان، متن یا موضوع را بنویس…';
+        emptyEl.hidden = true;
+        return;
+      }
+
+      if (!fuse) {
+        hintEl.hidden = false;
+        hintEl.textContent = 'در حال بارگذاری…';
+        return;
+      }
+
+      currentResults = fuse.search(clean, { limit: 8 }).map((result) => result.item);
+      hintEl.hidden = true;
+      emptyEl.hidden = currentResults.length > 0;
+
+      currentResults.forEach((item, index) => {
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'search-result';
+        link.href = item.url;
+        link.setAttribute('role', 'option');
+        link.setAttribute('aria-selected', 'false');
+
+        const title = document.createElement('span');
+        title.className = 'search-result__title';
+        title.textContent = item.title;
+
+        const desc = document.createElement('span');
+        desc.className = 'search-result__desc';
+        desc.textContent = item.description;
+
+        const meta = document.createElement('span');
+        meta.className = 'search-result__meta';
+        meta.textContent = [item.readingTime, ...item.tags].filter(Boolean).join(' · ');
+
+        link.append(title, desc, meta);
+        li.append(link);
+        resultsEl.append(li);
+
+        if (index === 0) selectedIndex = 0;
+      });
+
+      if (currentResults.length > 0) setSelected(0);
+    };
+
+    const runSearch = () => {
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => renderResults(input.value), 70);
+    };
+
+    document.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-search-open]')) {
+        event.preventDefault();
+        document.querySelector<HTMLElement>('[data-site-header]')?.classList.remove('is-open');
+        document.querySelector('[data-menu-toggle]')?.setAttribute('aria-expanded', 'false');
+        void openSearch();
+        return;
+      }
+      if (target?.closest('[data-search-close]')) {
+        closeSearch();
+      }
+    });
+
+    input.addEventListener('input', runSearch);
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        // در input جست‌وجو، Escape اول فقط متن را پاک می‌کند؛ ما می‌خواهیم پنجره بسته شود.
+        event.preventDefault();
+        closeSearch();
+        return;
+      }
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setSelected(selectedIndex + 1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setSelected(selectedIndex - 1);
+      } else if (event.key === 'Enter') {
+        const links = [...resultsEl.querySelectorAll<HTMLAnchorElement>('.search-result')];
+        const chosen = links[selectedIndex] ?? links[0];
+        if (chosen) {
+          event.preventDefault();
+          window.location.href = chosen.href;
+        }
+      }
+    });
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeSearch();
+    });
+
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('search-open');
+    });
+
+    dialog.addEventListener('cancel', () => {
+      document.documentElement.classList.remove('search-open');
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
+      const isShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
+      const isSlash = event.key === '/' && !isTyping;
+
+      if (isShortcut || isSlash) {
+        event.preventDefault();
+        if (dialog.open) {
+          input.focus();
+        } else {
+          void openSearch();
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .search-dialog {
+    width: min(100% - 2rem, 660px);
+    max-height: min(82vh, 640px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+
+  .search-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    animation: search-pop 0.24s var(--ease) both;
+  }
+
+  .search-dialog::backdrop {
+    background: rgba(18, 12, 9, 0.58);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+
+  @keyframes search-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-12px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .search-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: min(82vh, 640px);
+  }
+
+  .search-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .search-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex: 1;
+    min-width: 0;
+    padding: 0.25rem 0.7rem;
+    color: var(--muted);
+  }
+
+  .search-input-wrap input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.5rem 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1.02rem;
+    line-height: 1.8;
+  }
+
+  .search-input-wrap input::placeholder {
+    color: var(--muted);
+  }
+
+  .search-input-wrap input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .search-close {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: var(--muted);
+    flex: none;
+    transition:
+      color 0.2s,
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+
+  .search-close:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  .search-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.85rem;
+  }
+
+  .search-hint,
+  .search-empty {
+    margin: 0;
+    padding: 1.1rem 0.6rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+
+  .search-results {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .search-results :global(li) {
+    display: block;
+  }
+
+  .search-results :global(.search-result) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+
+  .search-results :global(.search-result:hover),
+  .search-results :global(.search-result.is-selected) {
+    border-color: color-mix(in srgb, var(--accent) 20%, transparent);
+    background: var(--accent-soft);
+  }
+
+  .search-results :global(.search-result__title) {
+    color: var(--ink);
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.7;
+  }
+
+  .search-results :global(.search-result__desc) {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.8;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .search-results :global(.search-result__meta) {
+    margin-top: 0.15rem;
+    color: var(--accent);
+    font-size: 0.74rem;
+    font-weight: 500;
+  }
+
+  .search-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem 1.2rem;
+    flex-wrap: wrap;
+    padding: 0.6rem 1.1rem;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+    color: var(--muted);
+    font-size: 0.74rem;
+  }
+
+  .search-foot span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .search-foot kbd {
+    direction: ltr;
+    padding: 0.02rem 0.36rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 560px) {
+    .search-foot {
+      display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  html.search-open,
+  html.search-open body {
+    overflow: hidden;
+  }
+</style>

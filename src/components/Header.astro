@@ -1,0 +1,416 @@
+---
+import { NAV, SITE } from '../config';
+import { normalizePagePath } from '../lib/url';
+import Icon from './Icon.astro';
+
+interface Props {
+  section?: 'home' | 'notes' | 'about' | 'contact';
+}
+
+const { section } = Astro.props;
+const pathname = normalizePagePath(Astro.url.pathname);
+
+function isActive(href: string) {
+  if (section) {
+    if (section === 'home' && href === '/') return true;
+    if (section === 'notes' && href === '/notes') return true;
+    if (section === 'about' && href === '/about') return true;
+    if (section === 'contact' && href === '/contact') return true;
+  }
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+---
+
+<header class="site-header" data-site-header>
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label={`${SITE.title} — صفحهٔ اصلی`}>
+      <span class="brand__mark" aria-hidden="true">م</span>
+      <span class="brand__text">
+        <span class="brand__title">{SITE.title}</span>
+        <span class="brand__tagline">{SITE.tagline}</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="ناوبری اصلی">
+      {
+        NAV.map((item) => (
+          <a class:list={['nav__link', { 'is-active': isActive(item.href) }]} href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="search-trigger" data-search-open aria-label="جست‌وجو در یادداشت‌ها">
+        <Icon name="search" size={17} />
+        <span class="search-trigger__text">جست‌وجو</span>
+        <kbd class="search-trigger__kbd" aria-hidden="true">⌘K</kbd>
+      </button>
+
+      <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="تغییر پوستهٔ روشن و تاریک">
+        <Icon name="sun" size={19} class="theme-toggle__icon theme-toggle__icon--sun" />
+        <Icon name="moon" size={19} class="theme-toggle__icon theme-toggle__icon--moon" />
+      </button>
+
+      <button type="button" class="icon-btn menu-toggle" data-menu-toggle aria-label="باز و بسته کردن منو" aria-expanded="false" aria-controls="mobile-nav">
+        <Icon name="menu" size={22} class="menu-toggle__open" />
+        <Icon name="close" size={22} class="menu-toggle__close" />
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-nav" id="mobile-nav" data-mobile-nav>
+    <nav class="container mobile-nav__inner" aria-label="ناوبری موبایل">
+      {
+        NAV.map((item) => (
+          <a class:list={['mobile-nav__link', { 'is-active': isActive(item.href) }]} href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+            {item.label}
+            <Icon name="arrow-left" size={17} />
+          </a>
+        ))
+      }
+      <button type="button" class="mobile-nav__search" data-search-open>
+        <Icon name="search" size={18} />
+        جست‌وجو در یادداشت‌ها
+      </button>
+    </nav>
+  </div>
+</header>
+
+<script>
+  function applyTheme(theme: 'light' | 'dark') {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      /* ignore */
+    }
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
+      button.setAttribute('aria-label', theme === 'dark' ? 'تغییر به پوستهٔ روشن' : 'تغییر به پوستهٔ تاریک');
+      button.setAttribute('title', theme === 'dark' ? 'پوستهٔ روشن' : 'پوستهٔ تاریک');
+    });
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+  }
+
+  function syncThemeButtons() {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
+      button.setAttribute('aria-label', theme === 'dark' ? 'تغییر به پوستهٔ روشن' : 'تغییر به پوستهٔ تاریک');
+      button.setAttribute('title', theme === 'dark' ? 'پوستهٔ روشن' : 'پوستهٔ تاریک');
+    });
+  }
+
+  syncThemeButtons();
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null;
+
+    const themeButton = target?.closest<HTMLButtonElement>('[data-theme-toggle]');
+    if (themeButton) {
+      const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+      return;
+    }
+
+    const header = document.querySelector<HTMLElement>('[data-site-header]');
+    const menuButton = target?.closest<HTMLButtonElement>('[data-menu-toggle]');
+    if (menuButton && header) {
+      const open = header.classList.toggle('is-open');
+      menuButton.setAttribute('aria-expanded', String(open));
+      return;
+    }
+
+    // بستن منوی موبایل با کلیک بیرون یا روی لینک
+    if (header?.classList.contains('is-open')) {
+      const inside = target?.closest('[data-site-header]');
+      const isLink = target?.closest('a');
+      if (!inside || isLink) {
+        header.classList.remove('is-open');
+        document.querySelector('[data-menu-toggle]')?.setAttribute('aria-expanded', 'false');
+      }
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const header = document.querySelector<HTMLElement>('[data-site-header]');
+    if (header?.classList.contains('is-open')) {
+      header.classList.remove('is-open');
+      document.querySelector('[data-menu-toggle]')?.setAttribute('aria-expanded', 'false');
+    }
+  });
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    border-bottom: 1px solid transparent;
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+    transition:
+      border-color 0.25s,
+      background-color 0.25s;
+  }
+
+  .site-header.is-open {
+    border-bottom-color: var(--border);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: var(--header-h);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    flex: none;
+    min-width: 0;
+  }
+
+  .brand__mark {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+    border-radius: 14px;
+    background: linear-gradient(160deg, var(--surface), var(--accent-soft));
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1;
+    padding-bottom: 0.16em;
+    box-shadow: var(--shadow-sm);
+    flex: none;
+  }
+
+  .brand__text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+    min-width: 0;
+  }
+
+  .brand__title {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .brand__tagline {
+    font-size: 0.68rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.22rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 68%, transparent);
+  }
+
+  .nav__link {
+    position: relative;
+    padding: 0.42rem 0.95rem;
+    border-radius: 999px;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.7;
+    transition:
+      color 0.2s,
+      background-color 0.2s;
+  }
+
+  .nav__link:hover {
+    color: var(--accent);
+  }
+
+  .nav__link.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+  }
+
+  .search-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 40px;
+    padding: 0 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 68%, transparent);
+    color: var(--muted);
+    font-size: 0.86rem;
+    transition:
+      border-color 0.2s,
+      color 0.2s,
+      background-color 0.2s;
+  }
+
+  .search-trigger:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    background: var(--surface);
+    color: var(--accent);
+  }
+
+  .search-trigger__kbd {
+    direction: ltr;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1.6;
+  }
+
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface) 68%, transparent);
+    color: var(--ink-soft);
+    transition:
+      border-color 0.2s,
+      color 0.2s,
+      background-color 0.2s,
+      transform 0.2s var(--ease);
+  }
+
+  .icon-btn:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    background: var(--surface);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .theme-toggle :global(.theme-toggle__icon--sun) {
+    display: none;
+  }
+
+  :global(html[data-theme='dark']) .theme-toggle :global(.theme-toggle__icon--sun) {
+    display: block;
+  }
+
+  :global(html[data-theme='dark']) .theme-toggle :global(.theme-toggle__icon--moon) {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  .menu-toggle :global(.menu-toggle__close) {
+    display: none;
+  }
+
+  .site-header.is-open .menu-toggle :global(.menu-toggle__open) {
+    display: none;
+  }
+
+  .site-header.is-open .menu-toggle :global(.menu-toggle__close) {
+    display: block;
+  }
+
+  .mobile-nav {
+    display: none;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 96%, transparent);
+  }
+
+  .site-header.is-open .mobile-nav {
+    display: block;
+  }
+
+  .mobile-nav__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding-block: 0.8rem 1.2rem;
+  }
+
+  .mobile-nav__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0.8rem;
+    border-radius: var(--radius-sm);
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .mobile-nav__link:hover,
+  .mobile-nav__link.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .mobile-nav__search {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.5rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-align: start;
+  }
+
+  @media (max-width: 960px) {
+    .nav {
+      display: none;
+    }
+
+    .menu-toggle {
+      display: inline-grid;
+    }
+
+    .search-trigger__text,
+    .search-trigger__kbd {
+      display: none;
+    }
+
+    .search-trigger {
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .brand__tagline {
+      display: none;
+    }
+  }
+</style>

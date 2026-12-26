@@ -1,0 +1,141 @@
+---
+import Icon from '../Icon.astro';
+import { toPersianDigits } from '../../lib/format';
+import type { PageSection } from '../../lib/section-types';
+
+interface Props {
+  section: PageSection;
+}
+
+const { section } = Astro.props;
+---
+
+{
+  section.items.length > 0 && (
+    <section class="section section-features">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__text">
+            {section.title && <h2>{section.title}</h2>}
+            {section.text && <p>{section.text}</p>}
+          </div>
+        </div>
+
+        <div class="features-grid">
+          {section.items.map((item, index) => (
+            <article class="feature-card">
+              <div class="feature-card__top">
+                <span class="feature-card__icon">
+                  <Icon name={item.icon || 'spark'} size={22} />
+                </span>
+                <span class="feature-card__number" aria-hidden="true">
+                  {toPersianDigits(index + 1)}
+                </span>
+              </div>
+              <h3 class="feature-card__title">{item.title}</h3>
+              {item.text && <p class="feature-card__text">{item.text}</p>}
+              {item.href && (
+                <a class="link-more feature-card__link" href={item.href}>
+                  بیشتر بخوان
+                  <Icon name="arrow-left" size={16} />
+                </a>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.1rem;
+  }
+
+  .feature-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1.45rem 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition:
+      transform 0.35s var(--ease),
+      border-color 0.25s,
+      box-shadow 0.35s var(--ease);
+  }
+
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 3px;
+    background: linear-gradient(to left, var(--accent), var(--gold));
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.35s var(--ease);
+  }
+
+  .feature-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
+    box-shadow: var(--shadow);
+  }
+
+  .feature-card:hover::before {
+    transform: scaleX(1);
+  }
+
+  .feature-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .feature-card__icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+    border-radius: 14px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .feature-card__number {
+    color: color-mix(in srgb, var(--accent) 30%, transparent);
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .feature-card__title {
+    color: var(--ink);
+    font-size: 1.12rem;
+    font-weight: 800;
+    line-height: 1.6;
+  }
+
+  .feature-card__text {
+    flex: 1;
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.98;
+  }
+
+  .feature-card__link {
+    align-self: flex-start;
+    margin-top: 1rem;
+  }
+</style>

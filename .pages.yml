@@ -1,0 +1,222 @@
+media:
+  input: public/uploads
+  output: /uploads
+
+settings:
+  content:
+    merge: true
+
+content:
+  - name: home
+    label: متن صفحهٔ اصلی
+    type: file
+    path: content/index.md
+    fields:
+      - name: title
+        label: عنوان سئو
+        type: string
+      - name: description
+        label: توضیح سئو (اختیاری)
+        type: text
+      - name: body
+        label: متن «از دفتر من»
+        type: rich-text
+
+  - name: posts
+    label: یادداشت‌ها
+    type: collection
+    path: content/posts
+    filename: "{primary}.md"
+    fields:
+      - name: title
+        label: عنوان
+        type: string
+        required: true
+      - name: description
+        label: خلاصه (برای کارت‌ها و سئو)
+        type: text
+      - name: pubDate
+        label: تاریخ انتشار
+        type: date
+        required: true
+      - name: updatedDate
+        label: تاریخ بازبینی
+        type: date
+      - name: tags
+        label: موضوع‌ها
+        type: string
+        list: true
+      - name: featured
+        label: یادداشت ویژه
+        type: boolean
+        default: false
+      - name: draft
+        label: پیش‌نویس
+        type: boolean
+        default: false
+      - name: comments
+        label: نمایش دیدگاه‌ها
+        type: boolean
+        default: true
+      - name: body
+        label: متن یادداشت
+        type: rich-text
+    view:
+      fields: [title, pubDate, tags, draft]
+      default:
+        sort: pubDate
+        order: desc
+
+  - name: pages
+    label: برگه‌ها (صفحه‌ساز)
+    type: collection
+    path: content/pages
+    filename: "{primary}.md"
+    fields:
+      - name: title
+        label: عنوان صفحه
+        type: string
+        required: true
+      - name: description
+        label: توضیح صفحه (سئو)
+        type: text
+      - name: sections
+        label: بخش‌های صفحه
+        type: block
+        list: true
+        blockKey: type
+        blocks:
+          - name: hero
+            label: سربرگ (Hero)
+            fields:
+              - name: eyebrow
+                label: برچسب کوچک بالای عنوان
+                type: string
+              - name: title
+                label: عنوان اصلی
+                type: string
+                required: true
+              - name: text
+                label: متن کوتاه زیر عنوان
+                type: text
+              - name: actions
+                label: دکمه‌ها
+                type: object
+                list: true
+                fields:
+                  - name: label
+                    label: متن دکمه
+                    type: string
+                    required: true
+                  - name: href
+                    label: نشانی (مثلاً /notes)
+                    type: string
+                    required: true
+                  - name: variant
+                    label: نوع دکمه
+                    type: select
+                    options:
+                      values:
+                        - value: primary
+                          label: اصلی
+                        - value: ghost
+                          label: فرعی
+          - name: prose
+            label: متن (پاراگراف‌ها)
+            fields:
+              - name: title
+                label: تیتر
+                type: string
+              - name: text
+                label: متن
+                type: rich-text
+          - name: features
+            label: ویژگی‌ها / کارت‌ها
+            fields:
+              - name: title
+                label: تیتر
+                type: string
+              - name: text
+                label: توضیح کوتاه
+                type: text
+              - name: items
+                label: کارت‌ها
+                type: object
+                list: true
+                fields:
+                  - name: icon
+                    label: آیکون (pen، message، book، feather، spark)
+                    type: string
+                  - name: title
+                    label: عنوان کارت
+                    type: string
+                    required: true
+                  - name: text
+                    label: متن کارت
+                    type: text
+                  - name: href
+                    label: پیوند (اختیاری)
+                    type: string
+          - name: quote
+            label: نقل‌قول
+            fields:
+              - name: quote
+                label: متن نقل‌قول
+                type: text
+                required: true
+              - name: author
+                label: گوینده / منبع
+                type: string
+              - name: source
+                label: توضیح بیشتر (اختیاری)
+                type: string
+          - name: notes
+            label: فهرست یادداشت‌ها
+            fields:
+              - name: title
+                label: تیتر
+                type: string
+              - name: text
+                label: توضیح کوتاه
+                type: text
+          - name: contact
+            label: تماس و فرم
+            fields:
+              - name: title
+                label: تیتر
+                type: string
+              - name: text
+                label: توضیح کوتاه
+                type: text
+          - name: cta
+            label: دعوت به اقدام (CTA)
+            fields:
+              - name: title
+                label: تیتر
+                type: string
+                required: true
+              - name: text
+                label: توضیح کوتاه
+                type: text
+              - name: actions
+                label: دکمه‌ها
+                type: object
+                list: true
+                fields:
+                  - name: label
+                    label: متن دکمه
+                    type: string
+                    required: true
+                  - name: href
+                    label: نشانی
+                    type: string
+                    required: true
+                  - name: variant
+                    label: نوع دکمه
+                    type: select
+                    options:
+                      values:
+                        - value: primary
+                          label: اصلی
+                        - value: ghost
+                          label: فرعی

@@ -1,17 +1,206 @@
-# Quartz v4
+# مشقِ من
 
-> “[One] who works with the door open gets all kinds of interruptions, but [they] also occasionally gets clues as to what the world is and what might be important.” — Richard Hamming
+وب‌سایت شخصی «مشقِ من» — دفتر یادداشت و تمرین نوشتن امیرمحمد.
+این نسخه با **Astro 5** ساخته شده و روی **GitHub Pages** در نشانی [mashqeman.ir](https://mashqeman.ir) منتشر می‌شود.
 
-Quartz is a set of tools that helps you publish your [digital garden](https://jzhao.xyz/posts/networked-thought) and notes as a website for free.
+## در یک نگاه
 
-🔗 Read the documentation and get started: https://quartz.jzhao.xyz/
+- طراحی فارسی و راست‌به‌چپ، با پوستهٔ روشن و تاریک
+- صفحه‌ساز بخش‌بندی‌شده برای برگه‌ها (Hero، متن، کارت‌ها، نقل‌قول، فهرست یادداشت‌ها، تماس و CTA)
+- مدیریت محتوا با Pages CMS (بدون کد) یا Markdown در GitHub
+- جست‌وجوی سریع، فهرست مطالب، نوار پیشرفت مطالعه، اشتراک‌گذاری، RSS و Sitemap
+- سئوی کامل: canonical، Open Graph، Twitter Card، JSON-LD و `robots.txt`
+- دیدگاه‌ها با **Giscus** روی GitHub Discussions
+- فرم تماس با **Web3Forms** یا به‌صورت پیش‌فرض از طریق برنامهٔ ایمیل کاربر (`mailto:`)
+- حفظ نشانی‌های قدیمی کوارتز (بدون اسلش پایانی)
 
-[Join the Discord Community](https://discord.gg/cRFFHYye7t)
+## نقشهٔ پوشه‌ها
 
-## Sponsors
+```text
+content/
+  index.md            متن «از دفتر من» در صفحهٔ اصلی
+  posts/*.md          یادداشت‌ها
+  pages/about.md      برگهٔ درباره (/about)
+  pages/contact.md    برگهٔ تماس (/contact)
+  pages/*.md          هر برگهٔ تازه ← /p/<نام فایل>
+public/
+  uploads/            تصاویر آپلودی Pages CMS (با اولین آپلود ساخته می‌شود)
+src/
+  config.ts           تنظیمات سایت، منو، Giscus و ایمیل
+  pages/              صفحه‌های Astro
+  components/         کامپوننت‌ها و بخش‌های صفحه‌ساز
+  lib/                منطق یادداشت‌ها، تاریخ، URL و افزونهٔ ابسیدین
+.pages.yml            تنظیمات Pages CMS
+.github/workflows/deploy.yml   ورک‌فلو انتشار روی GitHub Pages
+```
 
-<p align="center">
-  <a href="https://github.com/sponsors/jackyzha0">
-    <img src="https://cdn.jsdelivr.net/gh/jackyzha0/jackyzha0/sponsorkit/sponsors.svg" />
-  </a>
-</p>
+## ویرایش محتوا
+
+### ۱) با Pages CMS (بدون کد)
+
+1. به <https://app.pagescms.org> بروید و با حساب گیت‌هاب وارد شوید.
+2. ریپوی `amyrsmdyh413-lgtm/blog` و شاخهٔ `v4` را انتخاب کنید.
+3. از منوی CMS یکی از بخش‌ها را باز کنید:
+   - **یادداشت‌ها**: افزودن، ویرایش یا حذف نوشته‌ها
+   - **برگه‌ها (صفحه‌ساز)**: چیدمان بخش‌های صفحه‌های درباره، تماس و هر برگهٔ تازه
+   - **متن صفحهٔ اصلی**: متن «از دفتر من» در صفحهٔ اصلی
+4. پس از ذخیره، Pages CMS تغییر را در همان شاخهٔ `v4` کامیت می‌کند و سایت به‌طور خودکار ساخته و منتشر می‌شود.
+
+تنظیمات CMS در فایل `.pages.yml` است. اگر روزی فیلد یا بخش تازه‌ای اضافه کردید، همان‌جا هم باید معرفی شود.
+
+### ۲) با Markdown (گیت‌هاب یا ویرایشگر محلی)
+
+هر یادداشت یک فایل در `content/posts/` است:
+
+```markdown
+---
+title: عنوان یادداشت
+description: خلاصهٔ کوتاه برای کارت‌ها، جست‌وجو و سئو
+pubDate: 2026-10-09
+updatedDate: 2026-10-20   # اختیاری
+tags:
+  - تأمل
+  - ابزار
+featured: false           # یادداشت ویژهٔ صفحهٔ اصلی
+draft: false              # true یعنی منتشر نشود
+comments: true            # false یعنی گزینهٔ دیدگاه نمایش داده نشود
+---
+
+متن یادداشت…
+```
+
+- `pubDate` به میلادی و به شکل `YYYY-MM-DD` نوشته می‌شود. اگر خالی باشد، از فیلد قدیمی `تاریخ` (شمسی) استفاده می‌شود.
+- در متن، Markdown معمول، کالوت‌های ابسیدین و ویکی‌لینک‌ها پشتیبانی می‌شوند:
+  - کالوت: `> [!خلاصه]`، `> [!نکته]`، `> [!هشدار]`، `> [!مهم]`، `> [!پرسش]`، `> [!مثال]`
+  - ویکی‌لینک: `[[نام یادداشت]]`، `[[نام یادداشت|متن نمایشی]]`، `[[نام یادداشت#تیتر]]`
+- تصویرها را در `public/uploads/` بگذارید و با مسیر `/uploads/نام-فایل.jpg` صدا بزنید.
+
+> **نکته:** صفحهٔ اصلی طراحی اختصاصی دارد و بخش‌هایش در `src/pages/index.astro` است؛ متن دفتر آن از `content/index.md` می‌آید. صفحه‌ساز برای برگه‌های `content/pages/` استفاده می‌شود.
+
+## صفحه‌ساز
+
+هر برگه در `content/pages/` با فهرست `sections` ساخته می‌شود. ترتیب بخش‌ها در فایل (یا در Pages CMS) ترتیب نمایش در سایت است. اگر بخش `hero` نباشد، یک سربرگ ساده به‌طور خودکار از `title` و `description` ساخته می‌شود.
+
+```yaml
+---
+title: پرسش‌های پرتکرار
+description: پاسخ کوتاه به پرسش‌های رایج دربارهٔ مشق
+sections:
+  - type: hero
+    eyebrow: راهنما
+    title: پرسش‌های پرتکرار
+    text: هر چه لازم است دربارهٔ مشق بدانید.
+  - type: prose
+    title: چرا می‌نویسی؟
+    text: |
+      متن آزاد با **Markdown**؛ چند پاراگراف هم می‌تواند باشد.
+
+      پاراگراف دوم.
+  - type: features
+    title: چه چیزهایی این‌جا هست؟
+    items:
+      - icon: book
+        title: یادداشت‌ها
+        text: نوشته‌های کوتاه و بلند.
+        href: /notes
+  - type: quote
+    quote: نوشتن، فکر کردن را روشن‌تر می‌کند.
+    author: از دفتر مشق
+  - type: cta
+    title: حرفی داری؟
+    text: خوشحال می‌شوم بشنوم.
+    actions:
+      - label: تماس و گفت‌وگو
+        href: /contact
+        variant: primary
+---
+```
+
+### بخش‌های قابل استفاده
+
+| `type` | فیلدها | کاربرد |
+| --- | --- | --- |
+| `hero` | `eyebrow`، `title`، `text`، `actions` | سربرگ بزرگ بالای صفحه |
+| `prose` | `title`، `text` (Markdown) | متن آزاد در کارت |
+| `features` | `title`، `text`، `items` (`icon`، `title`، `text`، `href`) | کارت‌های ویژگی/موضوع |
+| `quote` | `quote`، `author`، `source` | نقل‌قول تأکیدی |
+| `notes` | `title`، `text` | فهرست خودکار تازه‌ترین یادداشت‌ها |
+| `contact` | `title`، `text` | راه‌های ارتباطی، فرم تماس و بخش گفت‌وگو |
+| `cta` | `title`، `text`، `actions` | دعوت به اقدام با دکمه |
+
+- `actions` فهرستی از `{ label, href, variant }` است؛ `variant` یکی از `primary` یا `ghost` است.
+- آیکون‌های پیشنهادی برای `features`: `pen`، `message`، `book`، `feather`، `spark`، `mail`، `github`، `telegram`، `link`.
+- برگه‌های `about` و `contact` به‌ترتیب در `/about` و `/contact` منتشر می‌شوند؛ هر فایل تازه در `content/pages/` در نشانی `/p/<نام-فایل>` قرار می‌گیرد.
+- برای افزودن برگهٔ تازه به منوی بالای سایت، یک مورد به `NAV` در `src/config.ts` اضافه کنید.
+
+## تنظیمات سایت
+
+فایل `src/config.ts`:
+
+- `SITE`: عنوان، شعار، توضیح سئو، نشانی سایت، نام نویسنده، ایمیل عمومی، گیت‌هاب و تلگرام
+- `NAV`: پیوندهای منوی اصلی
+- `GISCUS`: مشخصات ریپو، دسته و نگاشت دیدگاه‌ها
+- ایمیل عمومی الان `amyrsmdyh413@gmail.com` است. برای حذف آن، مقدار `email` را خالی (`''`) بگذارید؛ در این حالت برای داشتن فرم تماس باید `PUBLIC_WEB3FORMS_KEY` را تنظیم کنید (پایین‌تر).
+- `telegram` اگر خالی باشد، در صفحهٔ تماس نمایش داده نمی‌شود.
+
+## دیدگاه‌ها (Giscus)
+
+دیدگاه‌ها روی GitHub Discussions ریپوی `amyrsmdyh413-lgtm/blog` (دستهٔ `Announcements`) ذخیره می‌شوند و نگاشت آن‌ها بر اساس `pathname` صفحه است.
+
+- فقط وقتی بخش دیدگاه‌ها به محدودهٔ نمایش نزدیک شود بارگذاری می‌شود و با تغییر پوستهٔ سایت هم‌رنگ می‌شود.
+- چون نشانی یادداشت‌های قدیمی عیناً حفظ شده، دیدگاه‌های قبلی همان یادداشت‌ها وصل می‌مانند.
+- **نشانی هیچ یادداشتی را عوض نکنید**؛ با تغییر نشانی، ارتباط دیدگاه‌های قدیمی قطع می‌شود.
+
+## فرم تماس
+
+دو حالت دارد:
+
+1. **پیش‌فرض (`mailto:`)**: با کلیک روی «فرستادن پیام»، برنامهٔ ایمیل کاربر باز می‌شود و پیام از آن‌جا به ایمیل عمومی سایت فرستاده می‌شود. به هیچ سرویس یا کلیدی نیاز ندارد.
+2. **Web3Forms**: برای ارسال مستقیم از خود صفحه:
+   - در <https://web3forms.com> با ایمیل مقصد یک Access Key رایگان بگیرید.
+   - در گیت‌هاب: **Settings → Secrets and variables → Actions → Variables → New repository variable** با نام `PUBLIC_WEB3FORMS_KEY` و مقدار کلید بسازید.
+   - برای اجرای محلی، همان را در فایل `.env` بگذارید: `PUBLIC_WEB3FORMS_KEY=...`
+   - دفعهٔ بعد که سایت ساخته شود، فرم به‌طور خودکار مستقیم ارسال می‌کند.
+
+## اجرای محلی
+
+پیش‌نیاز: Node.js نسخهٔ ۲۲ یا بالاتر.
+
+```bash
+npm install
+npm run dev       # اجرای سرور توسعه در http://localhost:4321
+npm run build     # ساخت خروجی در پوشهٔ dist
+npm run preview   # پیش‌نمایش خروجی ساخته‌شده
+npm run check     # بررسی خطاهای TypeScript و Astro
+```
+
+## انتشار روی GitHub Pages
+
+- شاخهٔ انتشار: `v4`
+- ورک‌فلو: `.github/workflows/deploy.yml` (با هر push روی `v4` یا اجرای دستی از تب Actions)
+- خروجی: پوشهٔ `dist` با `actions/deploy-pages`
+
+در تنظیمات ریپو در گیت‌هاب این موارد باید همین‌طور بمانند:
+
+- **Settings → Pages → Build and deployment → Source**: `GitHub Actions`
+- **Settings → Pages → Custom domain**: `mashqeman.ir` (و در صورت فعال بودن، `Enforce HTTPS`)
+- **Settings → Secrets and variables → Actions → Variables**: در صورت تمایل `PUBLIC_WEB3FORMS_KEY`
+
+نکته: چون Custom domain در تنظیمات Pages ثبت شده، فایل `CNAME` جداگانه‌ای لازم نیست.
+
+## حفظ نشانی‌های قدیمی (مهم)
+
+- در `astro.config.mjs` مقدار `trailingSlash: 'never'` و `build.format: 'file'` تنظیم شده تا نشانی‌ها مثل نسخهٔ کوارتز، **بدون اسلش پایانی** باشند (مثلاً `/notes` و `/ابزار-یا-معجزه؟`).
+- نشانی هر یادداشت از نام فایل آن در `content/posts/` ساخته می‌شود؛ با همان قاعدهٔ قدیمی:
+  - فاصله ← `-`
+  - `&` ← `-and-`
+  - `%` ← `-percent`
+  - `?` و `#` انگلیسی حذف می‌شوند و `؟` فارسی حفظ می‌شود.
+- نام فایل یادداشت‌های موجود را تغییر ندهید. اگر ناچار به تغییر نام بودید، نشانی قدیمی از دست می‌رود و باید برای آن تغییرمسیر (redirect) تعریف کنید.
+- همین قاعده در دو جا پیاده شده است: `slugifyPostSlug` در `src/lib/posts.ts` و `src/lib/remark-obsidian.mjs`. اگر قاعده را تغییر دادید، هر دو را هم‌زمان به‌روز کنید.
+- نشانی‌های صفحه‌های دیگر: `/notes`، `/about`، `/contact`، `/tags/<موضوع>`، `/p/<نام-برگه>`.
+- خروجی‌های خودکار: `/rss.xml`، `/sitemap-index.xml`، `/robots.txt` و `/search-index.json`.
+
+## پشتیبان و نسخهٔ قبلی
+
+نسخهٔ قبلی سایت (کوارتز) دست‌نخورده در ریپوی محلی `E:\کوآرتز\quartz` باقی مانده است. تاریخچهٔ آن در ریپوی گیت‌هاب هم با شاخه/تاریخچهٔ `v4` حفظ می‌شود؛ در صورت نیاز می‌توانید یک شاخهٔ آرشیو مثل `quartz-archive` از آن بسازید.

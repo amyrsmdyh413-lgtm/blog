@@ -1,0 +1,177 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import PostCard from '../../components/PostCard.astro';
+import { SITE } from '../../config';
+import { toPersianDigits } from '../../lib/format';
+import {
+  getAllTags,
+  getPostTitle,
+  getPostUrl,
+  getPublishedPosts,
+  getTagPath,
+  type Post,
+} from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const groups = new Map<string, Post[]>();
+
+  for (const post of posts) {
+    for (const rawTag of post.data.tags ?? []) {
+      const tag = rawTag.trim();
+      if (!tag) continue;
+      const list = groups.get(tag) ?? [];
+      list.push(post);
+      groups.set(tag, list);
+    }
+  }
+
+  return [...groups.entries()].map(([tag, tagPosts]) => ({
+    params: { tag },
+    props: { tag, posts: tagPosts },
+  }));
+}
+
+interface Props {
+  tag: string;
+  posts: Post[];
+}
+
+const { tag, posts } = Astro.props;
+const allPosts = await getPublishedPosts();
+const allTags = getAllTags(allPosts).filter((item) => item.tag !== tag);
+const title = `یادداشت‌های «${tag}»`;
+const description = `همهٔ یادداشت‌های مشقِ من با موضوع «${tag}»؛ ${toPersianDigits(posts.length)} یادداشت.`;
+const tagUrl = new URL(getTagPath(tag), SITE.url).href;
+
+const jsonLd = [
+  {
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: tagUrl,
+    inLanguage: SITE.locale,
+    isPartOf: { '@id': `${SITE.url}/#website` },
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: posts.map((post, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: getPostUrl(post),
+        name: getPostTitle(post),
+      })),
+    },
+  },
+];
+---
+
+<BaseLayout section="notes" title={title} description={description} jsonLd={jsonLd}>
+  <section class="tag-hero">
+    <div class="container tag-hero__inner">
+      <a class="tag-hero__back" href="/notes">
+        <span aria-hidden="true">→</span>
+        همهٔ یادداشت‌ها
+      </a>
+      <span class="eyebrow animate-rise">موضوع</span>
+      <h1 class="tag-hero__title animate-rise animate-rise--delay-1">یادداشت‌های «{tag}»</h1>
+      <p class="tag-hero__text animate-rise animate-rise--delay-2">
+        {toPersianDigits(posts.length)} یادداشت با این موضوع پیدا شد.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <div class="tag-grid">
+        {posts.map((post, index) => (
+          <PostCard post={post} number={index + 1} />
+        ))}
+      </div>
+
+      {
+        allTags.length > 0 && (
+          <div class="tag-others">
+            <span class="tag-others__label">
+              <Icon name="spark" size={15} />
+              موضوع‌های دیگر:
+            </span>
+            {allTags.map((item) => (
+              <a class="chip" href={getTagPath(item.tag)}>
+                {item.tag}
+                <span class="tag-others__count">{toPersianDigits(item.count)}</span>
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tag-hero {
+    padding-block: clamp(1.8rem, 4vw, 3rem) clamp(1rem, 2vw, 1.5rem);
+  }
+
+  .tag-hero__inner {
+    max-width: 860px;
+  }
+
+  .tag-hero__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 1.2rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+    transition: color 0.2s;
+  }
+
+  .tag-hero__back:hover {
+    color: var(--accent);
+  }
+
+  .tag-hero__title {
+    margin-top: 0.9rem;
+    font-size: clamp(1.85rem, 4.5vw, 2.8rem);
+    line-height: 1.45;
+    letter-spacing: -0.02em;
+  }
+
+  .tag-hero__text {
+    margin-top: 0.7rem;
+    color: var(--muted);
+    font-size: 0.97rem;
+  }
+
+  .tag-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 1.15rem;
+  }
+
+  .tag-others {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-top: 2.4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .tag-others__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-inline-end: 0.3rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .tag-others__count {
+    color: var(--accent);
+    font-size: 0.7rem;
+  }
+</style>

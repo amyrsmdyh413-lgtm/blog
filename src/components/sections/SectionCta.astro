@@ -1,0 +1,104 @@
+---
+import type { PageSection } from '../../lib/section-types';
+import Icon from '../Icon.astro';
+
+interface Props {
+  section: PageSection;
+}
+
+const { section } = Astro.props;
+---
+
+{
+  (section.title || section.text || section.actions.length > 0) && (
+    <section class="section section--tight section-cta">
+      <div class="container">
+        <div class="cta-card">
+          <div class="cta-card__text">
+            {section.title && <h2>{section.title}</h2>}
+            {section.text && <p>{section.text}</p>}
+          </div>
+          {section.actions.length > 0 && (
+            <div class="cta-card__actions">
+              {section.actions.map((action) => (
+                <a class:list={['btn', `btn--${action.variant || 'primary'}`]} href={action.href}>
+                  {action.label}
+                  <Icon name="arrow-left" size={16} />
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .cta-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.4rem 2.5rem;
+    flex-wrap: wrap;
+    padding: clamp(1.6rem, 4vw, 2.8rem) clamp(1.3rem, 4vw, 3rem);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%),
+      linear-gradient(140deg, var(--surface), color-mix(in srgb, var(--accent-soft) 48%, var(--surface)));
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .cta-card::before,
+  .cta-card::after {
+    content: '';
+    position: absolute;
+    border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .cta-card::before {
+    width: 220px;
+    height: 220px;
+    inset-inline-start: -80px;
+    bottom: -130px;
+  }
+
+  .cta-card::after {
+    width: 150px;
+    height: 150px;
+    inset-inline-start: -45px;
+    bottom: -95px;
+  }
+
+  .cta-card__text {
+    position: relative;
+    z-index: 1;
+    max-width: 56ch;
+  }
+
+  .cta-card__text h2 {
+    font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+    line-height: 1.5;
+  }
+
+  .cta-card__text p {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.96rem;
+    line-height: 2;
+  }
+
+  .cta-card__actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+</style>
