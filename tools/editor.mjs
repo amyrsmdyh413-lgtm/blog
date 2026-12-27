@@ -10,6 +10,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 
@@ -22,6 +23,8 @@ const ROOT = process.env.MASHQ_EDITOR_ROOT
 const CONTENT_DIR = path.join(ROOT, 'content');
 const POSTS_DIR = path.join(CONTENT_DIR, 'posts');
 const HOME_FILE = path.join(CONTENT_DIR, 'index.md');
+const UPLOADS_DIR = path.join(ROOT, 'public', 'uploads');
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const REMOTE = process.env.MASHQ_EDITOR_REMOTE || 'origin';
 const BRANCH = process.env.MASHQ_EDITOR_BRANCH || 'v4';
 const DRY_RUN = process.env.MASHQ_EDITOR_DRY_RUN === '1';
@@ -32,12 +35,22 @@ const SITE_URL = 'https://mashqeman.ir';
 
 const APP_ROOT = path.resolve(__dirname, '..');
 const FONT_DIR = path.join(APP_ROOT, 'node_modules', '@fontsource-variable', 'vazirmatn', 'files');
+const MARKED_FILE = path.join(APP_ROOT, 'node_modules', 'marked', 'lib', 'marked.esm.js');
 const STATIC_FILES = {
-  '/': ['editor.html', 'text/html; charset=utf-8'],
-  '/editor.css': ['editor.css', 'text/css; charset=utf-8'],
-  '/editor.js': ['editor.js', 'text/javascript; charset=utf-8'],
-  '/fonts/vazirmatn-arabic.woff2': ['../node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2', 'font/woff2'],
-  '/fonts/vazirmatn-latin.woff2': ['../node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2', 'font/woff2'],
+  '/': [path.join(__dirname, 'editor.html'), 'text/html; charset=utf-8'],
+  '/editor.css': [path.join(__dirname, 'editor.css'), 'text/css; charset=utf-8'],
+  '/editor.js': [path.join(__dirname, 'editor.js'), 'text/javascript; charset=utf-8'],
+  '/vendor/marked.esm.js': [MARKED_FILE, 'text/javascript; charset=utf-8'],
+  '/fonts/vazirmatn-arabic.woff2': [path.join(FONT_DIR, 'vazirmatn-arabic-wght-normal.woff2'), 'font/woff2'],
+  '/fonts/vazirmatn-latin.woff2': [path.join(FONT_DIR, 'vazirmatn-latin-wght-normal.woff2'), 'font/woff2'],
+};
+const IMAGE_MIME_BY_EXT = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
 };
 
 class HttpError extends Error {
@@ -381,25 +394,25 @@ function publish(relPaths, commitMessage) {
   }
 
   const diff = git(['diff', '--cached', '--quiet']);
-  let committed = false;
   if (diff.status === 1) {
     const commit = git(['commit', '-m', commitMessage]);
     if (commit.status !== 0) {
       throw new HttpError(500, `کامیت تغییرات ناموفق بود: ${compactError(commit)}`);
     }
-    committed = true;
   } else if (diff.status !== 0) {
     throw new HttpError(500, `بررسی تغییرات گیت ناموفق بود: ${compactError(diff)}`);
   }
 
   const push = git(['push', REMOTE, `HEAD:refs/heads/${BRANCH}`]);
   if (push.status !== 0) {
-    throw new HttpError(
+    const error = new HttpError(
       502,
       `تغییرات در کامپیوتر ذخیره شد، ولی ارسال به گیت‌هاب انجام نشد. اینترنت را بررسی کن و دوباره دکمهٔ ذخیره را بزن. (${compactError(push) || 'خطای نامشخص'})`,
     );
+    error.pushFailed = true;
+    throw error;
   }
-  return { committed, dryRun: false };
+  return { committed: true, dryRun: false };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -416,14 +429,14 @@ function sendJson(res, status, payload) {
   res.end(body);
 }
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes = 2_000_000) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > 2_000_000) {
-        reject(new HttpError(413, 'متن ارسالی بیش از حد طولانی است.'));
+      if (size > maxBytes) {
+        reject(new HttpError(413, 'حجم اطلاعات ارسالی بیش از حد مجاز است.'));
         req.destroy();
         return;
       }
@@ -536,6 +549,104 @@ function updateHome(input) {
   return { ok: true, changed, publish: publishResult, state: getApiState() };
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Image uploads                                                              */
+/* -------------------------------------------------------------------------- */
+
+function detectImageType(buffer) {
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return { ext: 'png', type: 'image/png' };
+  }
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { ext: 'jpg', type: 'image/jpeg' };
+  }
+  if (buffer.length >= 6) {
+    const head6 = buffer.subarray(0, 6).toString('ascii');
+    if (head6 === 'GIF87a' || head6 === 'GIF89a') return { ext: 'gif', type: 'image/gif' };
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return { ext: 'webp', type: 'image/webp' };
+  }
+  return null;
+}
+
+function uploadStamp() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(
+    now.getMinutes(),
+  )}${pad(now.getSeconds())}`;
+}
+
+function createUpload(input) {
+  const rawName = String(input?.name ?? '').replace(/[\r\n]/g, ' ').slice(0, 160);
+  const dataUrl = String(input?.data ?? '');
+  const match = dataUrl.match(/^data:image\/[a-z0-9.+-]+;base64,([\s\S]+)$/i);
+  if (!match) throw new HttpError(400, 'فایل عکس نامعتبر است. دوباره عکس را انتخاب کن.');
+
+  const base64 = match[1].replace(/\s+/g, '');
+  if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+    throw new HttpError(400, 'فایل عکس خراب یا ناقص است.');
+  }
+  const buffer = Buffer.from(base64, 'base64');
+  if (buffer.length === 0) throw new HttpError(400, 'فایل عکس خالی است.');
+  if (buffer.length > MAX_IMAGE_BYTES) {
+    throw new HttpError(413, 'حجم عکس بیش از ۸ مگابایت است. عکس کوچک‌تری انتخاب کن.');
+  }
+  const detected = detectImageType(buffer);
+  if (!detected) {
+    throw new HttpError(400, 'فقط عکس‌های PNG، JPG، WebP یا GIF پذیرفته می‌شوند.');
+  }
+
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  let filename;
+  do {
+    filename = `image-${uploadStamp()}-${crypto.randomBytes(4).toString('hex')}.${detected.ext}`;
+  } while (fs.existsSync(path.join(UPLOADS_DIR, filename)));
+
+  const file = path.join(UPLOADS_DIR, filename);
+  const relPath = path.relative(ROOT, file).split(path.sep).join('/');
+  const url = `/uploads/${filename}`;
+  fs.writeFileSync(file, buffer);
+
+  let publishResult;
+  try {
+    publishResult = publish([relPath], `Add image: ${filename}`);
+  } catch (error) {
+    if (error?.pushFailed) {
+      // عکس در کامپیوتر کامیت شده ولی هنوز به گیت‌هاب نرسیده؛ با ذخیرهٔ بعدی یادداشت همراه آن می‌رود.
+      error.savedUrl = url;
+    } else {
+      // اگر مرحلهٔ گیت پیش از کامیت شکست خورد، فایل نیمه‌کاره را پاک کن تا عکس بی‌استفاده نماند.
+      try {
+        git(['reset', '--', relPath]);
+      } catch {
+        // نادیده گرفتن خطای پاک‌سازی
+      }
+      try {
+        fs.rmSync(file, { force: true });
+      } catch {
+        // نادیده گرفتن خطای پاک‌سازی
+      }
+    }
+    throw error;
+  }
+
+  return {
+    ok: true,
+    url,
+    filename,
+    originalName: rawName,
+    size: buffer.length,
+    type: detected.type,
+    publish: publishResult,
+  };
+}
+
 async function handleApi(req, res, pathname) {
   const segments = pathname.split('/').filter(Boolean);
   const method = req.method || 'GET';
@@ -566,6 +677,10 @@ async function handleApi(req, res, pathname) {
     const input = await readJsonBody(req);
     return sendJson(res, 200, updateHome(input));
   }
+  if (method === 'POST' && pathname === '/api/uploads') {
+    const input = await readJsonBody(req, 12 * 1024 * 1024);
+    return sendJson(res, 200, createUpload(input));
+  }
   if (method === 'POST' && pathname === '/api/quit') {
     sendJson(res, 200, { ok: true });
     setTimeout(() => {
@@ -588,23 +703,39 @@ function serveStatic(req, res, pathname) {
     return true;
   }
   const entry = STATIC_FILES[pathname];
-  if (!entry) return false;
-  const [relFile, type] = entry;
-  let file;
-  if (relFile.startsWith('../')) {
-    file = path.join(ROOT, relFile.slice(3));
-    if (!fs.existsSync(file)) file = path.join(FONT_DIR, path.basename(relFile));
-  } else {
-    file = path.join(__dirname, relFile);
-  }
-  if (!fs.existsSync(file)) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Not found');
-    return true;
-  }
+  const file = entry ? entry[0] : '';
+  if (!entry || !fs.existsSync(file)) return false;
+  const type = entry[1];
   const content = fs.readFileSync(file);
   res.writeHead(200, {
     'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(req.method === 'HEAD' ? undefined : content);
+  return true;
+}
+
+function serveUpload(req, res, pathname) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  let name;
+  try {
+    name = decodeURIComponent(pathname.slice('/uploads/'.length));
+  } catch {
+    return false;
+  }
+  if (!name || name.includes('/') || name.includes('\\') || name.includes('\0') || name === '.' || name === '..') {
+    return false;
+  }
+  const ext = path.extname(name).slice(1).toLowerCase();
+  const type = IMAGE_MIME_BY_EXT[ext];
+  if (!type) return false;
+  const file = path.join(UPLOADS_DIR, name);
+  if (path.dirname(file) !== UPLOADS_DIR || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  const content = fs.readFileSync(file);
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': content.length,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   });
@@ -627,6 +758,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if ((req.method === 'GET' || req.method === 'HEAD') && serveStatic(req, res, pathname)) return;
+    if (pathname.startsWith('/uploads/') && serveUpload(req, res, pathname)) return;
 
     if (pathname === '/') {
       sendJson(res, 405, { ok: false, error: 'Method not allowed' });
@@ -640,6 +772,7 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) {
       const payload = { ok: false, error: message };
       if (error?.savedId) payload.savedId = error.savedId;
+      if (error?.savedUrl) payload.savedUrl = error.savedUrl;
       sendJson(res, status, payload);
     } else {
       res.end();
@@ -684,7 +817,7 @@ function listen(port, attemptsLeft = 20) {
     console.log('  ✍️  ویرایشگر مشقِ من آماده است:');
     console.log(`      ${url}`);
     console.log('');
-    console.log('  این پنجره را نبند تا بتوانی ذخیره کنی. برای پایان، پنجره را ببند یا در صفحه دکمهٔ × را بزن.');
+    console.log('  این پنجره را نبند تا بتوانی ذخیره کنی. برای پایان، پنجره را ببند یا در صفحه دکمهٔ «بستن ویرایشگر» را بزن.');
     console.log('');
     openBrowser(url);
   });

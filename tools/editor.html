@@ -14,7 +14,7 @@
           <span class="brand__mark" aria-hidden="true">م</span>
           <div>
             <div class="brand__name">ویرایشگر مشقِ من</div>
-            <div class="brand__sub">بنویس، ذخیره کن، منتشر شو</div>
+            <div class="brand__sub">بنویس، بچین، ذخیره کن، منتشر شو</div>
           </div>
         </div>
         <div class="topbar__actions">
@@ -38,6 +38,17 @@
             یادداشت تازه
           </button>
 
+          <div class="side-search">
+            <span class="side-search__icon" aria-hidden="true">⌕</span>
+            <input
+              id="post-search"
+              type="search"
+              placeholder="جست‌وجو در یادداشت‌ها…"
+              aria-label="جست‌وجو در یادداشت‌ها"
+              autocomplete="off"
+            />
+          </div>
+
           <div class="side-head">
             <span>یادداشت‌ها</span>
             <span id="post-count" class="side-count"></span>
@@ -57,9 +68,9 @@
           <div class="help-box">
             <strong>خیلی ساده است:</strong>
             <ol>
-              <li>متن را این‌جا بنویس.</li>
-              <li>دکمهٔ «ذخیره و انتشار» را بزن.</li>
-              <li>حدود یک دقیقه بعد در سایت است.</li>
+              <li>متن را بنویس یا عکس را داخل کادر متن بکش.</li>
+              <li>برای تیتر و کادر و جدول، در خط تازه <kbd>/</kbd> را بزن.</li>
+              <li>«ذخیره و انتشار» را بزن؛ حدود یک دقیقه بعد در سایت است.</li>
             </ol>
           </div>
         </aside>
@@ -73,7 +84,7 @@
             <button id="feedback-close" class="feedback__close" type="button" aria-label="بستن پیام">×</button>
           </div>
 
-          <section id="post-view" class="panel" hidden>
+          <section id="post-view" class="panel panel--post" hidden>
             <div class="panel__head">
               <div>
                 <div id="post-eyebrow" class="eyebrow">یادداشت تازه</div>
@@ -93,77 +104,289 @@
             </div>
 
             <form id="post-form" class="form" novalidate autocomplete="off">
-              <div class="field">
-                <label for="post-title">عنوان</label>
-                <input id="post-title" name="title" type="text" maxlength="180" placeholder="مثلاً: چرا می‌نویسم؟" />
+              <div class="field field--title">
+                <label for="post-title">عنوان یادداشت</label>
+                <input
+                  id="post-title"
+                  name="title"
+                  type="text"
+                  maxlength="180"
+                  placeholder="مثلاً: چرا می‌نویسم؟"
+                />
               </div>
 
-              <div class="form-grid">
-                <div class="field">
-                  <label for="post-description">
-                    خلاصه <span class="optional">(اختیاری)</span>
-                  </label>
-                  <textarea
-                    id="post-description"
-                    name="description"
-                    rows="2"
-                    placeholder="یک یا دو جمله دربارهٔ این یادداشت؛ در کارت‌ها، جست‌وجو و گوگل دیده می‌شود."
-                  ></textarea>
-                </div>
-                <div class="field">
-                  <label for="post-tags">
-                    موضوع‌ها <span class="optional">(اختیاری)</span>
-                  </label>
-                  <input id="post-tags" name="tags" type="text" placeholder="مثلاً: تأمل، خودسازی" />
-                  <small class="hint">چند موضوع را با ویرگول از هم جدا کن.</small>
-                </div>
-              </div>
-
-              <div class="switches" role="group" aria-label="تنظیمات یادداشت">
-                <label class="switch">
-                  <input id="post-draft" name="draft" type="checkbox" />
-                  <span>
-                    <strong>پیش‌نویس</strong>
-                    <small>تا وقتی این را تیک بزنی، در سایت منتشر نمی‌شود.</small>
-                  </span>
-                </label>
-                <label class="switch">
-                  <input id="post-featured" name="featured" type="checkbox" />
-                  <span>
-                    <strong>یادداشت ویژه</strong>
-                    <small>در بخش ویژهٔ صفحهٔ اصلی نشان داده می‌شود.</small>
-                  </span>
-                </label>
-                <label class="switch">
-                  <input id="post-comments" name="comments" type="checkbox" checked />
-                  <span>
-                    <strong>دیدگاه‌ها</strong>
-                    <small>بخش گفت‌وگو زیر یادداشت نمایش داده شود.</small>
-                  </span>
-                </label>
-              </div>
-
-              <div class="field">
+              <div class="field field--editor">
                 <div class="editor-head">
                   <label for="post-body">متن یادداشت</label>
-                  <small class="hint">مثل یک دفتر ساده بنویس؛ برای پاراگراف تازه یک خط خالی بگذار.</small>
+                  <div class="editor-head__tools">
+                    <span class="editor-hint">
+                      برای منوی سریع در خط تازه <kbd>/</kbd> را بزن؛ عکس را بکش یا بچسبان.
+                    </span>
+                    <div class="view-toggle" role="group" aria-label="نمای ویرایشگر">
+                      <button
+                        class="view-toggle__btn"
+                        type="button"
+                        data-view-btn="split"
+                        aria-pressed="true"
+                        title="نوشتن و پیش‌نمایش کنار هم"
+                      >
+                        دوتایی
+                      </button>
+                      <button
+                        class="view-toggle__btn"
+                        type="button"
+                        data-view-btn="edit"
+                        aria-pressed="false"
+                        title="فقط کادر نوشتن"
+                      >
+                        نوشتن
+                      </button>
+                      <button
+                        class="view-toggle__btn"
+                        type="button"
+                        data-view-btn="preview"
+                        aria-pressed="false"
+                        title="فقط پیش‌نمایش یادداشت"
+                      >
+                        پیش‌نمایش
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div class="toolbar" role="toolbar" aria-label="ابزارهای قالب‌بندی">
-                  <button type="button" class="tool" data-format="heading" title="تیتر بخش">تیتر</button>
-                  <button type="button" class="tool" data-format="bold" title="متن پررنگ">درشت</button>
-                  <button type="button" class="tool" data-format="quote" title="نقل‌قول">نقل‌قول</button>
-                  <button type="button" class="tool" data-format="list" title="فهرست نقطه‌ای">فهرست</button>
-                  <span class="toolbar__sep" aria-hidden="true"></span>
-                  <button type="button" class="tool" data-format="callout" title="کادر خلاصه">کادر خلاصه</button>
+
+                <div id="editor-workspace" class="workspace" data-view="split">
+                  <div id="format-toolbar" class="toolbar" role="toolbar" aria-label="ابزارهای قالب‌بندی">
+                    <div class="tool-group" role="group" aria-label="تیترها">
+                      <button type="button" class="tool" data-format="h2" title="تیتر اصلی بخش">
+                        <span class="tool__glyph" aria-hidden="true">H2</span>
+                        تیتر
+                      </button>
+                      <button type="button" class="tool" data-format="h3" title="تیتر کوچک‌تر">
+                        <span class="tool__glyph" aria-hidden="true">H3</span>
+                        تیتر کوچک
+                      </button>
+                    </div>
+                    <span class="toolbar__sep" aria-hidden="true"></span>
+                    <div class="tool-group" role="group" aria-label="قلم‌ها">
+                      <button type="button" class="tool" data-format="bold" title="متن درشت (Ctrl+B)">
+                        <span class="tool__glyph tool__glyph--bold" aria-hidden="true">B</span>
+                        درشت
+                      </button>
+                      <button type="button" class="tool" data-format="italic" title="متن کج (Ctrl+I)">
+                        <span class="tool__glyph tool__glyph--italic" aria-hidden="true">I</span>
+                        کج
+                      </button>
+                      <button type="button" class="tool" data-format="highlight" title="هایلایت با نشانگر">
+                        <span class="tool__glyph tool__glyph--mark" aria-hidden="true">H</span>
+                        هایلایت
+                      </button>
+                    </div>
+                    <span class="toolbar__sep" aria-hidden="true"></span>
+                    <div class="tool-group" role="group" aria-label="بلوک‌ها">
+                      <button type="button" class="tool" data-format="quote" title="نقل‌قول">
+                        <span class="tool__glyph" aria-hidden="true">❝</span>
+                        نقل‌قول
+                      </button>
+                      <details class="tool-menu" data-menu="callout">
+                        <summary class="tool tool--summary" title="کادر رنگی مثل خلاصه، نکته یا هشدار">
+                          <span class="tool__glyph" aria-hidden="true">▣</span>
+                          کادر
+                          <span class="tool__caret" aria-hidden="true">▾</span>
+                        </summary>
+                        <div class="tool-menu__panel" role="menu" aria-label="نوع کادر">
+                          <button type="button" class="menu-item" role="menuitem" data-format="callout:summary">
+                            <span class="dot dot--summary" aria-hidden="true"></span>
+                            کادر خلاصه
+                          </button>
+                          <button type="button" class="menu-item" role="menuitem" data-format="callout:tip">
+                            <span class="dot dot--tip" aria-hidden="true"></span>
+                            کادر نکته
+                          </button>
+                          <button type="button" class="menu-item" role="menuitem" data-format="callout:warning">
+                            <span class="dot dot--warning" aria-hidden="true"></span>
+                            کادر هشدار
+                          </button>
+                          <button type="button" class="menu-item" role="menuitem" data-format="callout:important">
+                            <span class="dot dot--important" aria-hidden="true"></span>
+                            کادر مهم
+                          </button>
+                          <button type="button" class="menu-item" role="menuitem" data-format="callout:question">
+                            <span class="dot dot--question" aria-hidden="true"></span>
+                            کادر پرسش
+                          </button>
+                          <button type="button" class="menu-item" role="menuitem" data-format="callout:example">
+                            <span class="dot dot--example" aria-hidden="true"></span>
+                            کادر مثال
+                          </button>
+                        </div>
+                      </details>
+                      <details class="tool-menu" data-menu="list">
+                        <summary class="tool tool--summary" title="فهرست نقطه‌ای، شماره‌دار یا چک‌لیست">
+                          <span class="tool__glyph" aria-hidden="true">☰</span>
+                          فهرست
+                          <span class="tool__caret" aria-hidden="true">▾</span>
+                        </summary>
+                        <div class="tool-menu__panel" role="menu" aria-label="نوع فهرست">
+                          <button type="button" class="menu-item" role="menuitem" data-format="ul">
+                            <span class="dot dot--plain" aria-hidden="true">•</span>
+                            فهرست نقطه‌ای
+                          </button>
+                          <button type="button" class="menu-item" role="menuitem" data-format="ol">
+                            <span class="dot dot--plain" aria-hidden="true">۱.</span>
+                            فهرست شماره‌دار
+                          </button>
+                          <button type="button" class="menu-item" role="menuitem" data-format="task">
+                            <span class="dot dot--plain" aria-hidden="true">☑</span>
+                            چک‌لیست
+                          </button>
+                        </div>
+                      </details>
+                      <button type="button" class="tool" data-format="table" title="درج جدول سه‌ستونه">
+                        <span class="tool__glyph" aria-hidden="true">▦</span>
+                        جدول
+                      </button>
+                    </div>
+                    <span class="toolbar__sep" aria-hidden="true"></span>
+                    <div class="tool-group" role="group" aria-label="پیوندها و کد">
+                      <button type="button" class="tool" data-format="link" title="پیوند به صفحهٔ دیگر (Ctrl+K)">
+                        <span class="tool__glyph" aria-hidden="true">↗</span>
+                        پیوند
+                      </button>
+                      <button
+                        type="button"
+                        class="tool"
+                        data-format="wikilink"
+                        title="پیوند به یادداشت دیگر سایت؛ [[نام یادداشت]]"
+                      >
+                        <span class="tool__glyph" aria-hidden="true">[[ ]]</span>
+                        یادداشت مرتبط
+                      </button>
+                      <button type="button" class="tool" data-format="code" title="بلوک کد">
+                        <span class="tool__glyph" aria-hidden="true">&lt;/&gt;</span>
+                        کد
+                      </button>
+                      <button type="button" class="tool" data-format="hr" title="خط جداکننده">
+                        <span class="tool__glyph" aria-hidden="true">—</span>
+                        خط
+                      </button>
+                    </div>
+                    <span class="toolbar__sep" aria-hidden="true"></span>
+                    <button
+                      id="insert-image-btn"
+                      type="button"
+                      class="tool tool--accent"
+                      data-format="image"
+                      title="آپلود عکس از کامپیوتر (یا عکس را بکش / بچسبان)"
+                    >
+                      <span class="tool__glyph" aria-hidden="true">🖼</span>
+                      افزودن عکس
+                    </button>
+                    <input
+                      id="image-input"
+                      class="visually-hidden"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      multiple
+                      tabindex="-1"
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <div id="editor-body" class="workspace__body">
+                    <div id="drop-overlay" class="drop-overlay" hidden>
+                      <div class="drop-overlay__card">
+                        <span class="drop-overlay__icon" aria-hidden="true">🖼</span>
+                        <strong>عکس را همین‌جا رها کن</strong>
+                        <small>PNG، JPG، WebP یا GIF تا ۸ مگابایت</small>
+                      </div>
+                    </div>
+
+                    <div class="pane pane--editor">
+                      <textarea
+                        id="post-body"
+                        name="body"
+                        class="body-input"
+                        spellcheck="false"
+                        placeholder="از این‌جا شروع کن…"
+                        aria-describedby="editor-stats"
+                      ></textarea>
+                    </div>
+
+                    <div id="preview-pane" class="pane pane--preview">
+                      <div class="pane__label">
+                        <span>پیش‌نمایش زنده</span>
+                        <span class="pane__note">همان‌طور که در سایت دیده می‌شود</span>
+                      </div>
+                      <div id="post-preview" class="preview">
+                        <h1 id="preview-title" class="preview__title"></h1>
+                        <div id="preview-content" class="preview__content"></div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <textarea
-                  id="post-body"
-                  name="body"
-                  class="body-input"
-                  spellcheck="false"
-                  placeholder="از این‌جا شروع کن…"
-                ></textarea>
+
+                <div class="editor-status">
+                  <span id="editor-stats" class="editor-stats"></span>
+                  <span id="upload-status" class="upload-status" role="status" aria-live="polite" hidden></span>
+                </div>
               </div>
+
+              <details id="post-details" class="note-details">
+                <summary>
+                  <span class="note-details__title">
+                    <span class="note-details__chevron" aria-hidden="true">⌄</span>
+                    اطلاعات و تنظیمات یادداشت
+                    <small>خلاصه، موضوع‌ها، پیش‌نویس، ویژه و دیدگاه‌ها</small>
+                  </span>
+                  <span id="post-details-summary" class="note-details__summary"></span>
+                </summary>
+                <div class="note-details__body">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="post-description">
+                        خلاصه <span class="optional">(اختیاری)</span>
+                      </label>
+                      <textarea
+                        id="post-description"
+                        name="description"
+                        rows="2"
+                        placeholder="یک یا دو جمله دربارهٔ این یادداشت؛ در کارت‌ها، جست‌وجو و گوگل دیده می‌شود."
+                      ></textarea>
+                    </div>
+                    <div class="field">
+                      <label for="post-tags">
+                        موضوع‌ها <span class="optional">(اختیاری)</span>
+                      </label>
+                      <input id="post-tags" name="tags" type="text" placeholder="مثلاً: تأمل، خودسازی" />
+                      <small class="hint">چند موضوع را با ویرگول از هم جدا کن.</small>
+                    </div>
+                  </div>
+
+                  <div class="switches" role="group" aria-label="تنظیمات یادداشت">
+                    <label class="switch">
+                      <input id="post-draft" name="draft" type="checkbox" />
+                      <span>
+                        <strong>پیش‌نویس</strong>
+                        <small>تا وقتی این را تیک بزنی، در سایت منتشر نمی‌شود.</small>
+                      </span>
+                    </label>
+                    <label class="switch">
+                      <input id="post-featured" name="featured" type="checkbox" />
+                      <span>
+                        <strong>یادداشت ویژه</strong>
+                        <small>در بخش ویژهٔ صفحهٔ اصلی نشان داده می‌شود.</small>
+                      </span>
+                    </label>
+                    <label class="switch">
+                      <input id="post-comments" name="comments" type="checkbox" checked />
+                      <span>
+                        <strong>دیدگاه‌ها</strong>
+                        <small>بخش گفت‌وگو زیر یادداشت نمایش داده شود.</small>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </details>
 
               <div class="form-foot">
                 <button id="save-post-btn" class="btn btn--primary btn--save" type="submit">ذخیره و انتشار</button>
@@ -221,6 +444,11 @@
           </div>
         </main>
       </div>
+    </div>
+
+    <div id="autocomplete-menu" class="ac-menu" role="listbox" aria-label="فرمان‌های سریع" hidden>
+      <div id="ac-menu-head" class="ac-menu__head"></div>
+      <div id="ac-menu-list" class="ac-menu__list"></div>
     </div>
 
     <div id="bye-overlay" class="bye" hidden>

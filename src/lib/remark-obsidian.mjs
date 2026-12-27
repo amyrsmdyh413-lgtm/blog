@@ -7,10 +7,12 @@ import { visit } from 'unist-util-visit';
  *  - کالوت‌ها:  > [!نکته]
  *  - ویکی‌لینک‌ها: [[یادداشت]]، [[یادداشت|متن]]، [[یادداشت#تیتر]]
  *  - جاسازی‌ها: ![[یادداشت]] (به کارت ارجاع تبدیل می‌شوند)
+ *  - هایلایت: ==متن مهم== (به <mark> تبدیل می‌شود)
  */
 
 const CALLOUT_RE = /^\[!([^\]]+)\][+-]?\s*/;
 const WIKI_RE = /(!?)\[\[([^\]]+)\]\]/g;
+const HIGHLIGHT_RE = /==([^=\n](?:[^\n]*?[^=\n])?)==/g;
 
 const CALLOUT_KINDS = [
   ['summary', /(خلاصه|چکیده|summary|abstract|tldr)/i],
@@ -217,32 +219,44 @@ export function remarkObsidian() {
       };
     });
 
-    // ۲) ویکی‌لینک‌ها و جاسازی‌ها
+    // ۲) ویکی‌لینک‌ها، جاسازی‌ها و هایلایت‌های ==...==
     const slugs = getPostSlugs();
 
     visit(tree, 'text', (node, index, parent) => {
       if (!parent || typeof index !== 'number') return;
-      if (!node.value.includes('[[')) return;
+      if (!node.value.includes('[[') && !node.value.includes('==')) return;
       if (parent.type === 'link' || parent.type === 'linkReference') return;
 
-      WIKI_RE.lastIndex = 0;
-      let match;
-      let lastIndex = 0;
       /** @type {any[]} */
       const replacement = [];
+      let cursor = 0;
 
-      while ((match = WIKI_RE.exec(node.value))) {
-        if (match.index > lastIndex) {
-          replacement.push({ type: 'text', value: node.value.slice(lastIndex, match.index) });
+      while (cursor < node.value.length) {
+        WIKI_RE.lastIndex = cursor;
+        HIGHLIGHT_RE.lastIndex = cursor;
+        const wikiMatch = WIKI_RE.exec(node.value);
+        const highlightMatch = HIGHLIGHT_RE.exec(node.value);
+        if (!wikiMatch && !highlightMatch) break;
+
+        const useWiki = wikiMatch && (!highlightMatch || wikiMatch.index <= highlightMatch.index);
+        const match = useWiki ? wikiMatch : highlightMatch;
+        if (match.index > cursor) {
+          replacement.push({ type: 'text', value: node.value.slice(cursor, match.index) });
         }
-        replacement.push(...buildWikiNodes(match[1] === '!', match[2], slugs));
-        lastIndex = WIKI_RE.lastIndex;
+
+        if (useWiki) {
+          replacement.push(...buildWikiNodes(wikiMatch[1] === '!', wikiMatch[2], slugs));
+        } else {
+          replacement.push({ type: 'html', value: `<mark>${escapeHtml(highlightMatch[1])}</mark>` });
+        }
+
+        cursor = match.index + match[0].length;
       }
 
       if (replacement.length === 0) return;
 
-      if (lastIndex < node.value.length) {
-        replacement.push({ type: 'text', value: node.value.slice(lastIndex) });
+      if (cursor < node.value.length) {
+        replacement.push({ type: 'text', value: node.value.slice(cursor) });
       }
 
       parent.children.splice(index, 1, ...replacement);

@@ -696,6 +696,39 @@ html[data-theme='dark'] .prose pre.astro-code span {
   line-height: 0;
 }
 
+.prose mark {
+  padding: 0.04em 0.28em;
+  border-radius: 0.32em;
+  background: color-mix(in srgb, var(--gold) 36%, transparent);
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+html[data-theme='dark'] .prose mark {
+  background: color-mix(in srgb, var(--gold) 38%, transparent);
+  color: var(--ink);
+}
+
+/* چک‌لیست‌های GFM / ابسیدین */
+
+.prose li:has(> input[type='checkbox']) {
+  list-style: none;
+}
+
+.prose ul:has(> li > input[type='checkbox']) {
+  padding-inline-start: 0.25em;
+  list-style: none;
+}
+
+.prose li > input[type='checkbox'] {
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0 0 0 0.45em;
+  vertical-align: -0.12em;
+  accent-color: var(--accent);
+}
+
 /* ویکی‌لینک‌ها */
 
 .wikilink--missing {
